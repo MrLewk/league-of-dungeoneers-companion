@@ -354,23 +354,13 @@ const PROFESSION_SKILLS = {
 
 const STAT_KEYS = ["STR", "CON", "DEX", "WIS", "RES"];
 
-// Damage Bonus (from STR) and Natural Armour (from CON) — Character Creation chapter.
-// Take the highest threshold met; 0 below the first threshold.
+// Damage Bonus (from STR) and Natural Armour (from CON) — Rulebook 2.571, Derived Values.
+// STR 70+ gives DB 1 and CON 70+ gives NA 1. There are no higher tiers.
 function damageBonus(str) {
-  const s = Number(str) || 0;
-  if (s >= 70) return 3;
-  if (s >= 60) return 2;
-  if (s >= 50) return 1;
-  return 0;
+  return (Number(str) || 0) >= 70 ? 1 : 0;
 }
 function naturalArmour(con) {
-  const c = Number(con) || 0;
-  if (c >= 70) return 5;
-  if (c >= 65) return 4;
-  if (c >= 60) return 3;
-  if (c >= 55) return 2;
-  if (c >= 50) return 1;
-  return 0;
+  return (Number(con) || 0) >= 70 ? 1 : 0;
 }
 
 // Levelling table — XP requirement (from a settlement, to level up) plus the automatic
@@ -2424,6 +2414,31 @@ const POTION_EFFECTS = {
   "Vial of Corrosion": "Opens 1 lock automatically. 1 action adjacent to the door. Single quality only.",
   "Potion of Smoke": "(Tr) Thrown. Obscures LOS in the hit square + 8 surrounding for 4 turns. Fighting inside: -20 CS. Shooting through: impossible.",
   "Weapon Oil": "Coats an edged weapon: +1 DMG until the next time you leave a dungeon. One weapon.",
+};
+// Potion Guide (quick reference) — categories and Weak/Standard/Supreme values for the
+// tiered potions. Values are the same ones described in POTION_EFFECTS above.
+const POTION_GUIDE_TIERS = {
+  "Potion of Strength": { unit: "STR", tiers: ["+10", "+15", "+20"] },
+  "Potion of Constitution": { unit: "CON", tiers: ["+10", "+15", "+20"] },
+  "Potion of Dexterity": { unit: "DEX", tiers: ["+10", "+15", "+20"] },
+  "Potion of Wisdom": { unit: "WIS", tiers: ["+10", "+15", "+20"] },
+  "Potion of Courage": { unit: "RES", tiers: ["+10", "+15", "+20"] },
+  "Potion of Energy": { unit: "Energy", tiers: ["+1", "+2", "+3"] },
+  "Potion of Health": { unit: "HP", tiers: ["1d4", "1d6", "1d10"] },
+  "Potion of Mana": { unit: "Mana", tiers: ["1d20", "2d20", "3d20"] },
+  "Potion of Cure Disease": { unit: "cure", tiers: ["75%", "100%", "100%"] },
+  "Potion of Cure Poison (Antidote)": { unit: "cure", tiers: ["75%", "100%", "100%"] },
+  "Firebomb": { unit: "dmg", tiers: ["1d6", "1d10", "1d12"] },
+  "Acidic Bomb": { unit: "dmg", tiers: ["1d6", "1d10", "1d12"] },
+};
+const POTION_GUIDE_CATEGORIES = {
+  "Stat boosts": ["Potion of Strength", "Potion of Constitution", "Potion of Dexterity", "Potion of Wisdom", "Potion of Courage", "Potion of Energy", "Potion of Mana", "Elixir of Speed", "Bottle of Experience"],
+  "Healing": ["Potion of Health", "Potion of Cure Disease", "Potion of Cure Poison (Antidote)", "Potion of Restoration"],
+  "Thrown": ["Firebomb", "Acidic Bomb", "Potion of Disorientation", "Potion of Smoke"],
+};
+const potionGuideCategory = (name) => {
+  const hit = Object.entries(POTION_GUIDE_CATEGORIES).find(([, list]) => list.includes(name));
+  return hit ? hit[0] : "Utility";
 };
 const ALCHEMY_STRENGTH_RULES = {
   Weak: { count: 2, label: "1 Part + 1 Ingredient" },
@@ -4980,6 +4995,19 @@ function BuyMeACoffeeButton() {
 
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
+  {
+    version: "1.84.0",
+    date: "2026-11-21",
+    sections: {
+      Added: [
+        "Alchemy: new Potion Guide tab, a searchable quick reference of every potion and its effect, with the Weak / Standard / Supreme values side by side (filter by Stat boosts, Healing, Thrown or Utility)",
+      ],
+      Fixed: [
+        "Damage Bonus and Natural Armour now follow the latest rulebook: STR 70+ gives DB +1 and CON 70+ gives NA +1 (previously the app gave bonuses from 50 upwards, e.g. DB +1 at STR 50 and up to +3 at STR 70)",
+        "Damage Bonus is no longer added to ranged weapon damage in the Combat tab's damage roller",
+      ],
+    },
+  },
   {
     version: "1.83.5",
     date: "2026-10-31",
@@ -13826,6 +13854,8 @@ function validateRecipeComponents(strength, components) {
 function AlchemyTab({ heroes, updateHero, addLog, party, setParty }) {
   const simplified = !!party?.optionalRules?.simplifiedAlchemy;
   const [subTab, setSubTab] = useState("recipes");
+  const [guideQuery, setGuideQuery] = useState("");
+  const [guideCat, setGuideCat] = useState("All");
   const [activeHeroId, setActiveHeroId] = useState("");
   const activeHero = heroes.find((h) => h.id === activeHeroId) || heroes[0];
 
@@ -14100,7 +14130,7 @@ function AlchemyTab({ heroes, updateHero, addLog, party, setParty }) {
         </div>
       )}
       <div className="flex gap-1.5 mb-4">
-        {[["recipes", "Recipe Book"], ["mix", "Mix a Potion"], ["gather", "Gather & Harvest"]].map(([key, label]) => (
+        {[["recipes", "Recipes"], ["mix", "Mix"], ["gather", "Gather"], ["guide", "Potion Guide"]].map(([key, label]) => (
           <button
             key={key}
             onClick={() => setSubTab(key)}
@@ -14112,7 +14142,7 @@ function AlchemyTab({ heroes, updateHero, addLog, party, setParty }) {
         ))}
       </div>
 
-      {heroPicker}
+      {subTab !== "guide" && heroPicker}
 
       {subTab === "recipes" && (
         <div>
@@ -14362,6 +14392,66 @@ function AlchemyTab({ heroes, updateHero, addLog, party, setParty }) {
           )}
         </Panel>
       )}
+
+      {subTab === "guide" && (() => {
+        const q = guideQuery.trim().toLowerCase();
+        const names = Object.keys(POTION_EFFECTS)
+          .filter((n) => guideCat === "All" || potionGuideCategory(n) === guideCat)
+          .filter((n) => !q || n.toLowerCase().includes(q) || POTION_EFFECTS[n].toLowerCase().includes(q))
+          .sort((a, b) => a.localeCompare(b));
+        return (
+          <Panel className="mb-4">
+            <SectionTitle icon={FlaskConical}>Potion Guide</SectionTitle>
+            <input
+              value={guideQuery}
+              onChange={(e) => setGuideQuery(e.target.value)}
+              placeholder="Search potions or effects…"
+              className="w-full px-3 py-2 rounded mb-2 text-sm"
+              style={{ border: `1px solid ${palette.line}`, background: "#ffffff80", fontFamily: "Crimson Pro, serif", color: palette.ink }}
+            />
+            <div className="flex gap-1.5 overflow-x-auto mb-3 pb-0.5">
+              {["All", "Stat boosts", "Healing", "Thrown", "Utility"].map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setGuideCat(c)}
+                  className="whitespace-nowrap text-[11px] px-3 py-1.5 rounded-full font-semibold active:scale-95 transition-transform"
+                  style={{ background: guideCat === c ? palette.gold : "#00000010", color: guideCat === c ? palette.charcoal : palette.ink, fontFamily: "Cinzel, serif" }}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-1.5">
+              {names.length === 0 && <p className="text-xs italic" style={{ color: palette.inkSoft }}>No potions match.</p>}
+              {names.map((n) => {
+                const t = POTION_GUIDE_TIERS[n];
+                const thrown = /^\(Tr\)/.test(POTION_EFFECTS[n]);
+                return (
+                  <div key={n} className="rounded p-2" style={{ background: "#00000008" }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold" style={{ fontFamily: "Cinzel, serif", color: palette.ink }}>{n}</span>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded" style={{ background: "#0000000d", color: palette.inkSoft, fontFamily: "JetBrains Mono, monospace" }}>
+                        {thrown ? "Thrown" : t ? "3 strengths" : "Single"}
+                      </span>
+                    </div>
+                    {t && (
+                      <div className="flex gap-1.5 mt-1.5">
+                        {["Weak", "Standard", "Supreme"].map((lbl, i) => (
+                          <div key={lbl} className="flex-1 text-center rounded py-1" style={{ background: `${palette.gold}22` }}>
+                            <div className="text-[9px]" style={{ fontFamily: "Cinzel, serif", color: palette.inkSoft }}>{lbl}</div>
+                            <div className="text-[11px] font-semibold" style={{ fontFamily: "JetBrains Mono, monospace", color: palette.ink }}>{t.tiers[i]} {t.unit}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[11px] mt-1" style={{ color: palette.inkSoft, fontFamily: "Crimson Pro, serif", fontStyle: "italic" }}>{POTION_EFFECTS[n]}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
+        );
+      })()}
 
       {subTab === "gather" && (
         <div>
@@ -16219,7 +16309,8 @@ function HeroDamageRoller({ hero, perfect, addLog, heroes }) {
   const isStun = /Stun/i.test(special);
   const p0 = parseWeaponDmg(w.dmg || tmpl?.dmg);
   const p = stones ? { ...p0, flat: p0.flat + 1 } : p0;
-  const db = damageBonus(hero.stats.STR);
+  // DB applies to close-combat damage only — not ranged weapons, thrown potions or spells (Rulebook 2.571).
+  const db = !unarmed && weaponIsRanged(w.name) ? 0 : damageBonus(hero.stats.STR);
   const doRoll = () => {
     const rollOnce = () => { let t = 0; for (let i = 0; i < p.count; i++) t += rollDie(p.sides); return t; };
     let dice = rollOnce(); let second = null;

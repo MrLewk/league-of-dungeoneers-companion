@@ -3,6 +3,15 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.84.0] — 2026-11-21
+
+### Added
+- Alchemy: new Potion Guide tab, a searchable quick reference of every potion and its effect, with the Weak / Standard / Supreme values side by side (filter by Stat boosts, Healing, Thrown or Utility)
+
+### Fixed
+- Damage Bonus and Natural Armour now follow the latest rulebook: STR 70+ gives DB +1 and CON 70+ gives NA +1 (previously the app gave bonuses from 50 upwards, e.g. DB +1 at STR 50 and up to +3 at STR 70)
+- Damage Bonus is no longer added to ranged weapon damage in the Combat tab's damage roller
+
 ## [1.83.5] — 2026-10-31
 
 ### Removed

@@ -4996,6 +4996,15 @@ function BuyMeACoffeeButton() {
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
   {
+    version: "1.84.1",
+    date: "2026-11-21",
+    sections: {
+      Fixed: [
+        "Alchemy Potion Guide: the filter buttons (All, Stat boosts, Healing, Thrown, Utility) no longer squash their text on narrow screens; the row now scrolls sideways instead",
+      ],
+    },
+  },
+  {
     version: "1.84.0",
     date: "2026-11-21",
     sections: {
@@ -14409,12 +14418,12 @@ function AlchemyTab({ heroes, updateHero, addLog, party, setParty }) {
               className="w-full px-3 py-2 rounded mb-2 text-sm"
               style={{ border: `1px solid ${palette.line}`, background: "#ffffff80", fontFamily: "Crimson Pro, serif", color: palette.ink }}
             />
-            <div className="flex gap-1.5 overflow-x-auto mb-3 pb-0.5">
+            <div className="flex gap-1.5 overflow-x-auto mb-3 pb-1.5" style={{ WebkitOverflowScrolling: "touch" }}>
               {["All", "Stat boosts", "Healing", "Thrown", "Utility"].map((c) => (
                 <button
                   key={c}
                   onClick={() => setGuideCat(c)}
-                  className="whitespace-nowrap text-[11px] px-3 py-1.5 rounded-full font-semibold active:scale-95 transition-transform"
+                  className="shrink-0 whitespace-nowrap text-[11px] px-3 py-1.5 rounded-full font-semibold active:scale-95 transition-transform"
                   style={{ background: guideCat === c ? palette.gold : "#00000010", color: guideCat === c ? palette.charcoal : palette.ink, fontFamily: "Cinzel, serif" }}
                 >
                   {c}

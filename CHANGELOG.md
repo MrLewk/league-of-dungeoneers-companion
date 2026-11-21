@@ -3,6 +3,11 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.84.1] — 2026-11-21
+
+### Fixed
+- Alchemy Potion Guide: the filter buttons (All, Stat boosts, Healing, Thrown, Utility) no longer squash their text on narrow screens; the row now scrolls sideways instead
+
 ## [1.84.0] — 2026-11-21
 
 ### Added

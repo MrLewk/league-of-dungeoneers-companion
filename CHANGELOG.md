@@ -3,6 +3,11 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.85.0] — 2026-11-30
+
+### Added
+- Monster traits are now tappable: in the Bestiary and in rolled Encounters, each trait (Bellow, Fear 5, Regenerate, Stench…) is a chip that opens its rule description underneath. Traits without a matching description in the app stay as plain text
+
 ## [1.84.1] — 2026-11-21
 
 ### Fixed

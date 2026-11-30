@@ -3343,6 +3343,70 @@ const SPECIAL_RULES = [
   { name: "Wall Crawler", type: "Passive", effect: "Can move on walls to bypass heroes, ignoring ZOC (can't end turn there)." },
 ];
 
+// Tappable monster traits: a monster's "special" text ("Bellow, Fear 5, Regenerate") is split into chips; tapping one
+// shows its description from SPECIAL_RULES. Traits with no matching rule stay plain text.
+const TRAIT_ALIASES = {
+  "regenerate": "Regeneration", "fear": "Cause Fear X", "cause fear": "Cause Fear X", "terror": "Cause Terror X", "cause terror": "Cause Terror X",
+  "large": "Large / X-Large", "x-large": "Large / X-Large", "multiple attacks": "Multiple Attacks X", "multiple attacks hydra": "Multiple Attacks Hydra",
+  "extra dmg from fire": "Extra Damage from Fire/Water/Silver", "extra damage from fire": "Extra Damage from Fire/Water/Silver",
+  "extra damage from water": "Extra Damage from Fire/Water/Silver", "extra dmg from silver": "Extra Damage from Fire/Water/Silver", "extra damage from silver": "Extra Damage from Fire/Water/Silver",
+  "fire damage": "Fire/Frost Damage", "frost damage": "Fire/Frost Damage", "disease ridden": "Disease-Ridden", "cursed weapons": "Cursed Weapon",
+  "always acts first on the first turn of battle": "Acts First", "free bellow": "Bellow", "hate dwarves": "Hate",
+};
+function findTraitRule(trait) {
+  const base = trait.replace(/\s*\(.*\)\s*$/, "").replace(/\s+[-+]?\d+.*$/, "").trim().toLowerCase();
+  const target = (TRAIT_ALIASES[base] || base).toLowerCase();
+  return SPECIAL_RULES.find((r) => r.name.toLowerCase() === target) || null;
+}
+function splitTraits(text) {
+  const out = []; let depth = 0, cur = "";
+  for (const ch of text || "") {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out.filter(Boolean);
+}
+function TraitList({ text, label = "Special", dark = false }) {
+  const [open, setOpen] = useState(null);
+  const traits = splitTraits(text);
+  if (!traits.length) return null;
+  const fg = dark ? palette.parchment : palette.ink;
+  const openRule = open != null ? findTraitRule(traits[open]) : null;
+  return (
+    <div className="text-xs" style={{ color: fg, fontFamily: "Crimson Pro, serif" }}>
+      <div className="flex flex-wrap items-center gap-1">
+        <b className={dark ? "opacity-75" : ""}>{label}:</b>
+        {traits.map((t, i) => {
+          const rule = findTraitRule(t);
+          if (!rule) return <span key={i} className={dark ? "opacity-75" : ""}>{t}{i < traits.length - 1 ? "," : ""}</span>;
+          const active = open === i;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setOpen(active ? null : i)}
+              aria-expanded={active}
+              className="rounded px-2 font-semibold"
+              style={{ minHeight: 28, background: active ? palette.crimsonDark : (dark ? "#ffffff20" : "#00000010"), color: active ? palette.parchment : fg, border: `1px solid ${dark ? "#ffffff40" : palette.line}` }}
+            >
+              {t}
+            </button>
+          );
+        })}
+      </div>
+      {openRule && (
+        <div className="mt-1 rounded p-2" style={{ background: dark ? "#ffffff15" : "#00000008", border: `1px solid ${dark ? "#ffffff30" : palette.line}` }}>
+          <span className="font-bold" style={{ fontFamily: "Cinzel, serif" }}>{openRule.name}</span>
+          <span className="ml-1 opacity-70">({openRule.type})</span>
+          <p className="mt-0.5">{openRule.effect}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Monster Behaviour (Bestiary p16-19) — interactive "what does the enemy do" walker.
 // Monster Table (Bestiary p14-15) — full stat blocks for all 100 monsters.
 const MONSTER_TABLE_FIELDS = ["n", "name", "cs", "rs", "hp", "dmg", "na", "m", "dex", "res", "toHit", "type", "behaviour", "special", "xp", "loot"];
@@ -4871,11 +4935,7 @@ function BestiaryTab() {
                     <p className="text-xs mb-1" style={{ color: palette.inkSoft, fontFamily: "Crimson Pro, serif" }}>
                       <b>Behaviour:</b> {m.behaviour} · <b>HP:</b> {m.hp} · <b>XP:</b> {m.xp} · <b>Loot:</b> {m.loot}{(() => { const pt = m.part || (MONSTER_PARTS_TABLE[m.name] ? `${MONSTER_PARTS_TABLE[m.name].part}, ${MONSTER_PARTS_TABLE[m.name].qty}` : ""); return pt ? <> · <b>Part:</b> {pt}</> : null; })()}
                     </p>
-                    {m.special && (
-                      <p className="text-xs" style={{ color: palette.ink, fontFamily: "Crimson Pro, serif" }}>
-                        <b>Special:</b> {m.special}
-                      </p>
-                    )}
+                    {m.special && <TraitList key={m.name} text={m.special} />}
                   </div>
                 )}
               </div>
@@ -4995,6 +5055,15 @@ function BuyMeACoffeeButton() {
 
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
+  {
+    version: "1.85.0",
+    date: "2026-11-30",
+    sections: {
+      Added: [
+        "Monster traits are now tappable: in the Bestiary and in rolled Encounters, each trait (Bellow, Fear 5, Regenerate, Stench…) is a chip that opens its rule description underneath. Traits without a matching description in the app stay as plain text",
+      ],
+    },
+  },
   {
     version: "1.84.1",
     date: "2026-11-21",
@@ -14662,7 +14731,7 @@ function EncounterRoller({ heroes, addLog }) {
               <div className="font-bold text-sm">{e.count}x {e.name}</div>
               {e.weapons && <div className="text-xs" style={{ color: palette.parchment, opacity: 0.75 }}>Weapons: {e.weapons}</div>}
               <div className="text-xs" style={{ color: palette.parchment, opacity: 0.75 }}>Armour: {e.armour || 0}</div>
-              {e.special && <div className="text-xs" style={{ color: palette.parchment, opacity: 0.75 }}>Special: {e.special}</div>}
+              {e.special && <TraitList key={`${e.name}-${e.special}`} text={e.special} dark />}
               {e.stats && (
                 <div className="text-xs mt-1 pt-1" style={{ color: palette.goldSoft, borderTop: "1px solid #ffffff20", fontFamily: "JetBrains Mono, monospace" }}>
                   CS {e.stats.cs} · RS {e.stats.rs} · HP {e.stats.hp} · DMG {e.stats.dmg} · NA {Number(e.stats.na) + Number(e.armour || 0)} · Type {e.stats.type}

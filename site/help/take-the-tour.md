@@ -26,4 +26,6 @@ The first time you open the app, a **New here?** card appears at the top. Tap **
 - Tap **Skip** or the **X** at any time. On a computer, the arrow keys step through and Esc closes it.
 - Replay it whenever you like. It never changes your campaign.
 
+> The tour also points out the version chip under the title, which opens the changelog. See the What's new guide.
+
 > The ? button in the header always opens Help & FAQ and these guides.

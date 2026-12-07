@@ -10,6 +10,7 @@ import { join } from "node:path";
 const ROOT = new URL("../../", import.meta.url).pathname;
 const OUT = join(ROOT, "public/help-img");
 const URL_BASE = process.env.HELP_URL || "http://127.0.0.1:5173/";
+const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
 const FORCE = process.argv.includes("--force");
 mkdirSync(OUT, { recursive: true });
 
@@ -73,13 +74,15 @@ export const SHOTS = [
   { name: "campaigns-overview", steps: tab("campaigns") },
   { name: "campaigns-backup", steps: seq(tab("campaigns"), scrollTo("Backup & Restore")) },
   { name: "tour-offer", pre: async (page) => { await page.evaluate(() => localStorage.removeItem("lod-tour-seen")); await page.reload(); await page.waitForTimeout(2500); }, steps: tab("party"), post: (page) => page.evaluate(() => localStorage.setItem("lod-tour-seen", "1")) },
+  { name: "whatsnew-chip", steps: tab("party") },
+  { name: "whatsnew-popup", pre: async (page) => { await page.evaluate(() => localStorage.setItem("lod-last-version", "1.87.0")); await page.reload(); await page.waitForTimeout(2500); }, steps: async () => {}, post: async (page) => { await clickText("Got it")(page); await page.evaluate((v) => localStorage.setItem("lod-last-version", v), VERSION); } },
   { name: "install-desktop-sidebar", steps: tab("party") },
 ];
 
 async function seed(page) {
   await page.goto(URL_BASE);
   await page.waitForTimeout(2500);
-  await page.evaluate(() => {
+  await page.evaluate((v) => {
     const KEY = "lod-companion-storage-v1";
     const d = JSON.parse(localStorage.getItem(KEY) || "{}");
     const id = d["lod-active-campaign"];
@@ -90,7 +93,8 @@ async function seed(page) {
     d["lod-campaign-" + id] = JSON.stringify(c);
     localStorage.setItem(KEY, JSON.stringify(d));
     localStorage.setItem("lod-tour-seen", "1");
-  });
+    localStorage.setItem("lod-last-version", v);
+  }, VERSION);
   await page.reload();
   await page.waitForTimeout(2500);
 }

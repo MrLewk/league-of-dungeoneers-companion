@@ -8,6 +8,10 @@ import {
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { GuideLibrary, TourOverlay } from "./HelpGuides";
 import { TOUR_SEEN_KEY } from "./lib/onboarding";
+import { WhatsNewDialog, openChangelog } from "./WhatsNew";
+import pkg from "../package.json";
+
+const APP_VERSION = pkg.version;
 
 // ---------- Palette / tokens (inline, no Tailwind arbitrary values) ----------
 const palette = {
@@ -5093,6 +5097,19 @@ function BuyMeACoffeeButton() {
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
   {
+    version: "1.88.0",
+    date: "2026-12-07",
+    sections: {
+      Added: [
+        "What's new: after an update, a short card lists what changed since you last used the app, shown once. Tap See everything for the full changelog",
+        "A version chip under the app title (for example v1.88.0) opens the full changelog at any time",
+      ],
+      Changed: [
+        "Updating the app no longer jumps straight to the changelog; the What's new card replaces it",
+      ],
+    },
+  },
+  {
     version: "1.87.1",
     date: "2026-12-07",
     sections: {
@@ -7155,9 +7172,6 @@ function UpdateToast() {
   });
 
   const reload = () => {
-    // Marks this reload as update-triggered, so the Footer knows to pop the
-    // changelog open once — see Footer's hash check.
-    window.location.hash = "log";
     updateServiceWorker(true);
   };
 
@@ -7236,18 +7250,6 @@ function LevelUpToastStack({ toasts, dismissToast }) {
 }
 
 function Footer() {
-  const [showChangelog, setShowChangelog] = useState(false);
-
-  // If we just reloaded after an app update (see UpdateToast), pop the changelog
-  // open once so the person can see what changed — then clean the hash so a
-  // later manual refresh doesn't reopen it by mistake.
-  useEffect(() => {
-    if (window.location.hash === "#log") {
-      setShowChangelog(true);
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-  }, []);
-
   return (
     <footer className="max-w-2xl mx-auto px-4 py-8 flex flex-col items-center gap-2">
       <p className="text-xs text-center" style={{ color: palette.inkSoft, fontFamily: "Crimson Pro, serif" }}>
@@ -7259,7 +7261,7 @@ function Footer() {
       </p>
       <div className="flex items-center gap-3">
         <button
-          onClick={() => setShowChangelog(true)}
+          onClick={openChangelog}
           className="text-xs underline"
           style={{ color: palette.inkSoft, fontFamily: "Crimson Pro, serif" }}
         >
@@ -7283,7 +7285,6 @@ function Footer() {
         League of Dungeoneers and all associated game content © 2026 von Braus Publishing. All rights reserved.
         This is an unofficial fan-made companion tool, not affiliated with or endorsed by von Braus Publishing.
       </p>
-      {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
     </footer>
   );
 }
@@ -21928,14 +21929,17 @@ export default function App() {
   const [log, setLog] = useState([]);
   const [tab, setTab] = useState("party");
   const [tourOpen, setTourOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const [tourOffer, setTourOffer] = useState(false); // first-run invitation, until the tour has been seen or declined
   const dismissTourOffer = () => { setTourOffer(false); try { localStorage.setItem(TOUR_SEEN_KEY, "1"); } catch (e) { /* storage unavailable */ } };
   useEffect(() => {
     const start = () => { setTourOffer(false); setTourOpen(true); };
     const go = (e) => setTab(e.detail);
     window.addEventListener("lod-start-tour", start);
+    const openLog = () => setChangelogOpen(true);
     window.addEventListener("lod-goto-tab", go);
-    return () => { window.removeEventListener("lod-start-tour", start); window.removeEventListener("lod-goto-tab", go); };
+    window.addEventListener("lod-open-changelog", openLog);
+    return () => { window.removeEventListener("lod-start-tour", start); window.removeEventListener("lod-goto-tab", go); window.removeEventListener("lod-open-changelog", openLog); };
   }, []);
   const navRef = useRef(null);
   const mainContentRef = useRef(null);
@@ -22404,6 +22408,9 @@ export default function App() {
             >
               Rulebook v2.571 · QRS v2.5
             </span>
+            <button onClick={openChangelog} data-tour="version-button" title="What's new: open the full changelog" className="inline-block mt-1 ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "transparent", color: palette.goldSoft, border: `1px solid ${palette.goldSoft}`, fontFamily: "JetBrains Mono, monospace" }}>
+              v{APP_VERSION}
+            </button>
             {alchOnly && (
               <button onClick={() => setParty({ ...party, optionalRules: { ...party.optionalRules, alchemyOnly: false } })} className="block mt-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full" style={{ background: palette.gold, color: palette.charcoal, fontFamily: "Cinzel, serif" }}>
                 Lite mode on: show all tabs
@@ -22530,6 +22537,9 @@ export default function App() {
           >
             Rulebook v2.571 · QRS v2.5
           </span>
+          <button onClick={openChangelog} data-tour="version-button" title="What's new: open the full changelog" className="inline-block mt-1.5 ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "transparent", color: palette.goldSoft, border: `1px solid ${palette.goldSoft}`, fontFamily: "JetBrains Mono, monospace" }}>
+            v{APP_VERSION}
+          </button>
         </div>
 
         <span
@@ -22643,6 +22653,8 @@ export default function App() {
         {tab === "reference" && <Reference />}
       </div>
       </main>
+      <WhatsNewDialog palette={palette} version={APP_VERSION} releases={CHANGELOG_DATA} />
+      {changelogOpen && <ChangelogModal onClose={() => setChangelogOpen(false)} />}
       {tourOpen && <TourOverlay palette={palette} goTab={setTab} onClose={() => setTourOpen(false)} />}
       <div className="lg:ml-64">
         <Footer />

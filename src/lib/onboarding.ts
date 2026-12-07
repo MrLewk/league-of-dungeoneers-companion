@@ -31,5 +31,6 @@ export const TOUR_STEPS: TourStep[] = [
   { id: "lore", target: "tab-lore", tab: "lore", title: "Lore", body: "The world of Lorainia: places, races, factions, history and deities." },
   { id: "expansions", target: "tab-expansions", tab: "expansions", title: "Expansions", body: "Switch on The False Prophet or A New Beginning content and choose which parts to use." },
   { id: "campaigns", target: "tab-campaigns", tab: "campaigns", title: "Campaigns", body: "Keep several campaigns, and back up, export or restore them. Your data stays on this device." },
+  { id: "whatsnew", target: "version-button", title: "What's new", body: "The version chip under the title opens the full changelog at any time. After an update, a short What's new card also appears once." },
   { id: "help", target: "help-button", title: "Help any time", body: "The ? button opens Help & FAQ and the guides. That's the tour finished. Good luck down there." },
 ];

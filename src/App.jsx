@@ -117,6 +117,7 @@ const defaultHero = () => ({
   startingEquipmentApplied: false, // has "Apply Starting Equipment" been used at least once?
   startingTalentsApplied: false, // has "Apply Starting Talents/Perks" been used, or is there nothing fixed to apply?
   creationToolsShown: false, // manual override — re-reveals the creation tools panel after auto-hide
+  catchUp: false, // catch-up mode for heroes brought in mid-campaign: free invocations/beastforms (no grove, day or ration)
   bankBalances: { chamberlings: 0, smartfall: 0, vault: 0 },
   ap: 2,
   backpack: [],
@@ -787,6 +788,32 @@ function permRetire(h) {
 function clampedPenalty(h, items, pen) {
   return { multi: items.map(([kind, k]) => ({ [kind]: k, amount: -Math.min(pen, Math.max(0, Number((kind === "stat" ? h.stats : h.skills)?.[k]) || 0)) })).filter((e) => e.amount !== 0) };
 }
+const PERM_PENALTIES = {
+  disfigured: { items: [["skill", "barter"]], amount: 15 },
+  eye: { items: [["skill", "perception"], ["skill", "rs"]], amount: 15 },
+  leg: { items: [["stat", "DEX"]], amount: 25 },
+};
+// Take one instance of a permanent wound away again and give back exactly what it took.
+function removePermanentWound(h, key) {
+  const e = (h.permWounds || []).find((x) => x.key === key);
+  const d = permByKey(key);
+  if (!e || !d) return { hero: h, lines: [] };
+  let nh = h;
+  const list = [...(e.applied || [])];
+  const rec = list.pop();
+  if (rec && rec.eff) nh = { ...nh, ...applyEffectDelta(nh, rec.eff, -1) };
+  else if (rec && rec.hpLost != null) nh = { ...nh, hp: { ...nh.hp, max: nh.hp.max + rec.hpLost } };
+  else {
+    // Wounds gained before the app kept a record: undo the printed penalty.
+    const pen = PERM_PENALTIES[key];
+    if (pen) nh = { ...nh, ...applyEffectDelta(nh, { multi: pen.items.map(([kind, k]) => ({ [kind]: k, amount: -pen.amount })) }, -1) };
+    if (key === "scarred") nh = { ...nh, hp: { ...nh.hp, max: nh.hp.max + 1 } };
+  }
+  const count = e.count - 1;
+  const rest = (h.permWounds || []).filter((x) => x.key !== key);
+  nh = { ...nh, permWounds: count > 0 ? [...rest, { key, count, ...(list.length ? { applied: list } : {}) }] : rest };
+  return { hero: nh, lines: [`${h.name}: ${d.name}${e.count > 1 ? ` (x${e.count})` : ""} removed${PERM_PENALTIES[key] || key === "scarred" ? ", the penalty it applied is given back" : ""}.`] };
+}
 // Gain a permanent wound (key optional: rolls 1d100 if omitted). Effects with numbers are applied for good.
 function gainPermanentWound(h, key) {
   const roll = key ? null : rollDie(100);
@@ -794,11 +821,19 @@ function gainPermanentWound(h, key) {
   const lines = [];
   if (w.key === "finger" && permCount(h, "finger") >= 2) { lines.push(`${h.name}: a third lost finger counts as the loss of a hand.`); w = permByKey("hand"); }
   let nh = h;
-  const eff = { disfigured: { skill: "barter", amount: -15 }, eye: { multi: [{ skill: "perception", amount: -15 }, { skill: "rs", amount: -15 }] }, leg: { stat: "DEX", amount: -25 } }[w.key];
-  if (eff) nh = { ...nh, ...applyEffectDelta(nh, eff, 1) };
-  if (w.key === "scarred") nh = { ...nh, hp: { cur: Math.min(nh.hp.cur, Math.max(1, nh.hp.max - 1)), max: Math.max(1, nh.hp.max - 1) } };
-  const count = permCount(h, w.key) + 1;
-  nh = { ...nh, permWounds: [...(h.permWounds || []).filter((x) => x.key !== w.key), { key: w.key, count }] };
+  // What was actually taken off is recorded (penalties never go below 0), so removing the wound restores exactly that.
+  let applied = null;
+  const pen = PERM_PENALTIES[w.key];
+  if (pen) { applied = { eff: clampedPenalty(nh, pen.items, pen.amount) }; nh = { ...nh, ...applyEffectDelta(nh, applied.eff, 1) }; }
+  if (w.key === "scarred") {
+    const newMax = Math.max(1, nh.hp.max - 1);
+    applied = { hpLost: nh.hp.max - newMax };
+    nh = { ...nh, hp: { cur: Math.min(nh.hp.cur, newMax), max: newMax } };
+  }
+  const prev = (h.permWounds || []).find((x) => x.key === w.key);
+  const count = (prev?.count || 0) + 1;
+  const record = [...(prev?.applied || []), ...(applied ? [applied] : [])];
+  nh = { ...nh, permWounds: [...(h.permWounds || []).filter((x) => x.key !== w.key), { key: w.key, count, ...(record.length ? { applied: record } : {}) }] };
   lines.push(`${h.name}: PERMANENT WOUND${roll ? ` (1d100: ${roll})` : ""} — ${w.name}${count > 1 ? ` (x${count})` : ""}. ${w.text}`);
   const retire = permRetire(nh);
   if (retire.length) lines.push(`${h.name} has ${retire.join(" and ")} and must retire from adventuring.`);
@@ -5056,6 +5091,21 @@ function BuyMeACoffeeButton() {
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
   {
+    version: "1.86.0",
+    date: "2026-12-07",
+    sections: {
+      Added: [
+        "Existing hero setup: a new \"Existing hero? Set up as they are now\" section on the hero sheet sets a hero straight to a chosen level (with that level's fixed Luck and Energy, and no Improvement Points) so a campaign already under way can be brought into the app. Enter current stats, skills and HP as they are",
+        "Catch-up mode: while it is on, a Druid can learn invocations and beastforms for free, with no Sacred Grove visit, day or ration",
+        "Permanent Wounds can now be added by name from a list, and each one has a Remove button that gives back exactly the penalty it applied",
+      ],
+      Changed: [
+        "Rolling a random Permanent Wound now asks for confirmation first",
+        "The Druid's Learn an invocation button now explains why it is unavailable (no invocation owed, or the grove box is not ticked)",
+      ],
+    },
+  },
+  {
     version: "1.85.0",
     date: "2026-11-30",
     sections: {
@@ -7653,6 +7703,7 @@ function normalizeHeroBase(h) {
     startingEquipmentApplied: h.startingEquipmentApplied || false,
     startingTalentsApplied: h.startingTalentsApplied || false,
     creationToolsShown: h.creationToolsShown || false,
+    catchUp: h.catchUp || false,
     bankBalances: { ...base.bankBalances, ...(h.bankBalances || {}) },
     ap: h.ap != null ? h.ap : 2,
     armour: {
@@ -8995,6 +9046,7 @@ function HeroCard({ hero, update, remove, addLog, pushToast, party, setParty, go
           >
             ⚙ Override: Level Up
           </button>
+          <HeroCatchUpPanel hero={hero} update={update} addLog={addLog} pushToast={pushToast} />
           {hero.profession && (
             <p className="text-xs mt-1" style={{ color: palette.inkSoft, fontFamily: "Crimson Pro, serif", fontStyle: "italic" }}>
               {PROFESSIONS.find((p) => p.name === hero.profession)?.desc}
@@ -19783,9 +19835,62 @@ function HeroDiseasePanel({ hero, update, otherHeroes, addLog, pushToast, allHer
   );
 }
 
+// Brings a hero in at a later level without replaying the levels: level, XP floor and the fixed Luck/Energy gains
+// only. No Improvement Points (nobody remembers how they were spent), no HP dice and no pending picks: the player types in the sheet as it is.
+function catchUpToLevel(hero, target) {
+  let luck = 0, energy = 0;
+  for (let l = hero.level + 1; l <= target; l++) {
+    const e = XP_LEVELLING.find((x) => x.level === l);
+    if (e?.luck) luck++;
+    if (e?.energy) energy++;
+  }
+  const floor = XP_LEVELLING.find((x) => x.level === target)?.xp || 0;
+  const patch = { level: target, xp: Math.max(Number(hero.xp) || 0, floor), ipSpentThisLevel: {}, pendingTalent: null, pendingPerk: null };
+  if (luck) patch.luck = { cur: hero.luck.cur + luck, max: hero.luck.max + luck };
+  if (energy) patch.energy = { ...hero.energy, cur: hero.energy.cur + energy, max: hero.energy.max + energy };
+  return { hero: { ...hero, ...patch }, luck, energy };
+}
+
+function HeroCatchUpPanel({ hero, update, addLog, pushToast }) {
+  const options = XP_LEVELLING.filter((l) => l.level > hero.level).map((l) => l.level);
+  const [target, setTarget] = useState("");
+  const soft = { background: "#00000010", color: palette.ink };
+  const note = { color: palette.ink, fontFamily: "Crimson Pro, serif" };
+  const go = () => {
+    const n = Number(target);
+    if (!n || n <= hero.level) return;
+    const r = catchUpToLevel(hero, n);
+    update(r.hero);
+    const bits = [`level ${n}`, r.luck ? `+${r.luck} Luck` : null, r.energy ? `+${r.energy} Energy` : null].filter(Boolean);
+    addLog && addLog(`${hero.name} is set up as a level ${n} hero (${bits.join(", ")}). No Improvement Points granted.`);
+    pushToast && pushToast(`${hero.name} is now level ${n}`, "Now enter your current stats, skills and HP on this sheet.");
+    setTarget("");
+  };
+  return (
+    <details className="mt-1 rounded p-1.5" style={{ background: "#00000008" }}>
+      <summary className="text-[11px] font-semibold cursor-pointer" style={{ color: palette.ink, fontFamily: "Cinzel, serif" }}>Existing hero? Set up as they are now{hero.catchUp ? " · catch-up on" : ""}</summary>
+      <p className="text-[11px] mt-1 mb-1.5" style={note}>For heroes from a campaign already under way. Pick their level and the app adds the fixed Luck and Energy for it, with no Improvement Points. Then type in their current stats, skills and HP, and add talents and perks from the Compendium.</p>
+      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+        <select value={target} onChange={(e) => setTarget(e.target.value)} className="text-xs rounded px-2 py-1 flex-1 min-w-[8rem]" style={{ border: `1px solid ${palette.line}`, background: "#fff" }}>
+          <option value="">{options.length ? "Set level to…" : "Already at the top level"}</option>
+          {options.map((n) => <option key={n} value={n}>Level {n}</option>)}
+        </select>
+        <button onClick={go} disabled={!target} className="text-[11px] px-2 py-1.5 rounded font-semibold" style={{ background: target ? palette.forestDark : "#00000020", color: palette.parchment }}>Set level</button>
+      </div>
+      <p className="text-[11px] mb-1.5" style={{ color: palette.inkSoft }}>Hit Points are rolled by dice at each level, so enter the hero's real maximum yourself. Already used the Level Up override? That granted 15 Improvement Points per level: set them back to 0 under Improvement Points if they are already spent.</p>
+      <label className="text-[11px] flex items-start gap-1.5" style={note}>
+        <input type="checkbox" className="mt-0.5" checked={!!hero.catchUp} onChange={(e) => update({ ...hero, catchUp: e.target.checked })} />
+        <span><b>Catch-up mode</b>: learning invocations and beastforms is free (no grove, day or ration). Switch it off when the hero is set up.</span>
+      </label>
+    </details>
+  );
+}
+
 function HeroWoundsPanel({ hero, update, addLog, pushToast }) {
   const [hab, setHab] = useState("Woods");
   const [salve, setSalve] = useState(null);
+  const [pickKey, setPickKey] = useState("");
+  const [confirmRoll, setConfirmRoll] = useState(false);
   if (!EXP.lasting) return null;
   const lw = hero.lastingWounds || [];
   const pw = hero.permWounds || [];
@@ -19806,7 +19911,9 @@ function HeroWoundsPanel({ hero, update, addLog, pushToast }) {
     addLog && addLog(`${hero.name}'s infection is cured${e.hpLost ? `: max HP +${e.hpLost} restored` : ""}.`);
     setSalve(null);
   };
-  const permRoll = () => { const g = gainPermanentWound(hero); update(g.hero); g.lines.forEach((l) => addLog && addLog(l)); pushToast && pushToast(`${hero.name}: Permanent Wound`, g.lines[0]); };
+  const permRoll = () => { const g = gainPermanentWound(hero); update(g.hero); g.lines.forEach((l) => addLog && addLog(l)); pushToast && pushToast(`${hero.name}: Permanent Wound`, g.lines[0]); setConfirmRoll(false); };
+  const permAdd = () => { if (!pickKey) return; const g = gainPermanentWound(hero, pickKey); update(g.hero); g.lines.forEach((l) => addLog && addLog(l)); pushToast && pushToast(`${hero.name}: Permanent Wound`, g.lines[0]); setPickKey(""); };
+  const permRemove = (k) => { const r = removePermanentWound(hero, k); update(r.hero); r.lines.forEach((l) => addLog && addLog(l)); };
   return (
     <div className="mb-3 rounded p-2" style={{ background: "#fff", border: `1px solid ${palette.line}` }}>
       <p className="text-xs font-bold mb-1" style={{ fontFamily: "Cinzel, serif", color: palette.ink }}>Wounds (The False Prophet)</p>
@@ -19832,12 +19939,33 @@ function HeroWoundsPanel({ hero, update, addLog, pushToast }) {
       ))}
       {pw.map((w) => { const d = permByKey(w.key); return (
         <div key={w.key} className="mb-1.5 rounded p-1.5" style={{ background: `${palette.crimson}12`, border: `1px solid ${palette.crimson}55` }}>
-          <b className="text-xs" style={{ color: palette.crimson, fontFamily: "Cinzel, serif" }}>{d.name}{w.count > 1 ? ` ×${w.count}` : ""} <span style={{ fontWeight: 400, color: palette.inkSoft }}>(permanent)</span></b>
+          <div className="flex items-center justify-between gap-2">
+            <b className="text-xs" style={{ color: palette.crimson, fontFamily: "Cinzel, serif" }}>{d.name}{w.count > 1 ? ` ×${w.count}` : ""} <span style={{ fontWeight: 400, color: palette.inkSoft }}>(permanent)</span></b>
+            <button onClick={() => permRemove(w.key)} className="text-[11px] px-2 py-1 rounded font-semibold" style={soft} title="Removes one and gives back the penalty it applied">Remove{w.count > 1 ? " one" : ""}</button>
+          </div>
           <p className="text-[11px]" style={note}>{d.text}{w.key === "stupidity" ? ` Currently triggers on ${7 - Math.min(6, w.count)}-6.` : ""}{w.key === "finger" ? ` Fumble chance +${w.count}.` : ""}</p>
         </div>
       ); })}
       {retire.length > 0 && <p className="text-xs font-bold mb-1" style={{ color: palette.crimson }}>{hero.name} has {retire.join(" and ")} and must retire from adventuring.</p>}
-      <button onClick={permRoll} className="w-full text-[11px] px-2 py-1.5 rounded font-semibold" style={soft}>Roll a Permanent Wound (1d100) by hand</button>
+      <p className="text-[11px] font-semibold mt-1 mb-1" style={{ color: palette.inkSoft }}>Already have one? Add it by name:</p>
+      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+        <select value={pickKey} onChange={(ev) => setPickKey(ev.target.value)} className="text-xs rounded px-2 py-1 flex-1 min-w-[8rem]" style={{ border: `1px solid ${palette.line}`, background: "#fff" }}>
+          <option value="">Choose a permanent wound…</option>
+          {PERMANENT_WOUNDS.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
+        </select>
+        <button onClick={permAdd} disabled={!pickKey} className="text-[11px] px-2 py-1.5 rounded font-semibold" style={{ background: pickKey ? palette.forestDark : "#00000020", color: palette.parchment }}>Add</button>
+      </div>
+      {!confirmRoll ? (
+        <button onClick={() => setConfirmRoll(true)} className="w-full text-[11px] px-2 py-1.5 rounded font-semibold" style={soft}>Roll a Permanent Wound (1d100) by hand</button>
+      ) : (
+        <div className="rounded p-1.5" style={{ background: `${palette.crimson}12`, border: `1px solid ${palette.crimson}55` }}>
+          <p className="text-[11px] mb-1" style={note}>Roll a random permanent wound for {hero.name}? Its penalty is applied at once (you can remove it afterwards).</p>
+          <div className="flex gap-1.5">
+            <button onClick={permRoll} className="flex-1 text-[11px] px-2 py-1.5 rounded font-semibold" style={{ background: palette.crimsonDark, color: palette.parchment }}>Yes, roll</button>
+            <button onClick={() => setConfirmRoll(false)} className="flex-1 text-[11px] px-2 py-1.5 rounded font-semibold" style={soft}>Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -20245,25 +20373,28 @@ function HeroDruidPanel({ hero, update, party, setParty, addLog, pushToast }) {
     setParty((prev) => ({ ...prev, food: Math.max(0, prev.food - 1) }));
     return true;
   };
+  const catchUp = !!hero.catchUp;
   const free = forms.length === 0;
-  const canLearnForm = free || (atGrove && owed.form > 0);
+  const noCostForm = free || catchUp;
+  const canLearnForm = noCostForm || (atGrove && owed.form > 0);
   const learnBeast = () => {
     const f = beastformByName(learnForm);
     const cost = Math.max(0, Number(formCost));
     if (!f || formCost === "" || !canLearnForm) return;
     if (!free && cost >= hero.energy.max) { pushToast && pushToast("Too costly", `A form must cost less Energy to shift into than ${hero.name} has (${hero.energy.max}).`); return; }
-    if (!free && !spendDay()) return;
-    update({ ...hero, beastforms: [...forms, { name: f.name, energy: cost, hp: Number(formHp) || 1 }], groveOwed: free ? owed : { ...owed, form: owed.form - 1 } });
-    addLog && addLog(`${hero.name} learns the ${f.name} beastform (${cost} Energy)${free ? " as a starting form" : " in the Sacred Grove (1 day, 1 ration)"}.`);
+    if (!noCostForm && !spendDay()) return;
+    update({ ...hero, beastforms: [...forms, { name: f.name, energy: cost, hp: Number(formHp) || 1 }], groveOwed: free ? owed : { ...owed, form: Math.max(0, owed.form - 1) } });
+    addLog && addLog(`${hero.name} learns the ${f.name} beastform (${cost} Energy)${free ? " as a starting form" : catchUp ? " (catch-up, free)" : " in the Sacred Grove (1 day, 1 ration)"}.`);
     setLearnForm(""); setFormCost(""); setFormHp("");
   };
   const freeInv = known.length < 2;
-  const canLearnInv = freeInv || (atGrove && owed.inv > 0);
+  const noCostInv = freeInv || catchUp;
+  const canLearnInv = noCostInv || (atGrove && owed.inv > 0);
   const learnInv = () => {
     if (!invPick || !canLearnInv) return;
-    if (!freeInv && !spendDay()) return;
-    update({ ...hero, spells: [...(hero.spells || []), invPick], groveOwed: freeInv ? owed : { ...owed, inv: owed.inv - 1 } });
-    addLog && addLog(`${hero.name} learns the invocation ${invPick}${freeInv ? " (starting invocation)" : " in the Sacred Grove (1 day, 1 ration)"}.`);
+    if (!noCostInv && !spendDay()) return;
+    update({ ...hero, spells: [...(hero.spells || []), invPick], groveOwed: freeInv ? owed : { ...owed, inv: Math.max(0, owed.inv - 1) } });
+    addLog && addLog(`${hero.name} learns the invocation ${invPick}${freeInv ? " (starting invocation)" : catchUp ? " (catch-up, free)" : " in the Sacred Grove (1 day, 1 ration)"}.`);
     setInvPick("");
   };
   const buildGrove = () => {
@@ -20305,7 +20436,7 @@ function HeroDruidPanel({ hero, update, party, setParty, addLog, pushToast }) {
         </div>
       ) : <p className="text-[11px] mb-1.5 italic" style={{ color: palette.inkSoft }}>No beastform yet. A druid learns one at the start of their career.</p>}
       {forms.length > 0 && <p className="text-[11px] mb-1.5" style={note}>Known: {forms.map((f) => `${f.name} (${f.energy}E, ${f.hp}HP)`).join(", ")}.</p>}
-      <details className="mb-2"><summary className="text-[11px] font-semibold cursor-pointer" style={{ color: palette.ink }}>Learn a beastform{free ? " (starting form)" : ` (${owed.form} owed)`}</summary>
+      <details className="mb-2"><summary className="text-[11px] font-semibold cursor-pointer" style={{ color: palette.ink }}>Learn a beastform{free ? " (starting form)" : catchUp ? " (catch-up: free)" : ` (${owed.form} owed)`}</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <select value={learnForm} onChange={(e) => { setLearnForm(e.target.value); setFormHp(String(beastDefaultHp(e.target.value))); }} className="text-xs rounded px-2 py-1 flex-1 min-w-[8rem]" style={inp}>
             <option value="">Choose a form…</option>
@@ -20327,7 +20458,7 @@ function HeroDruidPanel({ hero, update, party, setParty, addLog, pushToast }) {
           <p className="text-[11px]" style={{ color: palette.inkSoft }}>Cast it from the Actions tab: it picks the right CV for where you are{dungeon ? " (inside a dungeon now)" : ""}.</p>
         </div>
       ); })}
-      <details className="mb-2"><summary className="text-[11px] font-semibold cursor-pointer" style={{ color: palette.ink }}>Learn an invocation{freeInv ? ` (starting pick ${known.length + 1} of 2)` : ` (${owed.inv} owed)`}</summary>
+      <details className="mb-2"><summary className="text-[11px] font-semibold cursor-pointer" style={{ color: palette.ink }}>Learn an invocation{freeInv ? ` (starting pick ${known.length + 1} of 2)` : catchUp ? " (catch-up: free)" : ` (${owed.inv} owed)`}</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <select value={invPick} onChange={(e) => setInvPick(e.target.value)} className="text-xs rounded px-2 py-1 flex-1 min-w-[8rem]" style={inp}>
             <option value="">Choose an invocation…</option>
@@ -20335,6 +20466,7 @@ function HeroDruidPanel({ hero, update, party, setParty, addLog, pushToast }) {
           </select>
           <button onClick={learnInv} disabled={!canLearnInv || !invPick} className="text-[11px] px-2 py-1.5 rounded font-semibold" style={{ background: canLearnInv && invPick ? palette.forestDark : "#00000020", color: palette.parchment }}>Learn</button>
         </div>
+        {!canLearnInv && <p className="text-[11px] mt-1" style={{ color: palette.crimson }}>{owed.inv < 1 ? "No invocation is owed: each level-up adds one. Bringing in a druid who already has more? Turn on catch-up mode under Existing hero on the hero sheet." : "Tick \"I am in the grove\" in the Sacred Grove section below to learn it (1 day and 1 ration)."}</p>}
       </details>
 
       <p className="text-xs font-bold" style={{ color: palette.crimson, fontFamily: "Cinzel, serif" }}>Sacred Grove</p>
@@ -20344,6 +20476,7 @@ function HeroDruidPanel({ hero, update, party, setParty, addLog, pushToast }) {
         {!grove.estate && <button onClick={buildGrove} className="text-[11px] px-2 py-1.5 rounded font-semibold" style={soft}>Add to Estate (400 c)</button>}
         <label className="text-[11px] flex items-center gap-1" style={note}><input type="checkbox" checked={atGrove} onChange={(e) => setAtGrove(e.target.checked)} /> I am in the grove</label>
       </div>
+      {catchUp && <p className="text-[11px] mb-1 font-semibold" style={{ color: palette.forestDark }}>Catch-up mode is on: invocations and beastforms are free, no grove, day or ration needed.</p>}
       <p className="text-[11px] mb-2" style={{ color: palette.inkSoft }}>Learning a form or invocation takes a day and one ration (taken for you; the party camps nearby and shares the druid's rations). Collecting ingredients in the grove: tick "Sacred Grove" on the Alchemy tab's Gather page for +30 Alchemy and 1d3 of each.</p>
 
       <div className="flex flex-wrap items-center gap-1.5 mb-1">

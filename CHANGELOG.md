@@ -3,6 +3,17 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.86.0] — 2026-12-07
+
+### Added
+- Existing hero setup: a new "Existing hero? Set up as they are now" section on the hero sheet sets a hero straight to a chosen level (with that level's fixed Luck and Energy, and no Improvement Points) so a campaign already under way can be brought into the app. Enter current stats, skills and HP as they are
+- Catch-up mode: while it is on, a Druid can learn invocations and beastforms for free, with no Sacred Grove visit, day or ration
+- Permanent Wounds can now be added by name from a list, and each one has a Remove button that gives back exactly the penalty it applied
+
+### Changed
+- Rolling a random Permanent Wound now asks for confirmation first
+- The Druid's Learn an invocation button now explains why it is unavailable (no invocation owed, or the grove box is not ticked)
+
 ## [1.85.0] — 2026-11-30
 
 ### Added

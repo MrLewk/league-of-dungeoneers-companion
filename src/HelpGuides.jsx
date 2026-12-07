@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, ChevronRight, Compass, X } from "lucide-react";
 import helpIndex from "../site/help/index.json";
 import { TOUR_STEPS, TOUR_SEEN_KEY } from "./lib/onboarding";
@@ -172,17 +173,22 @@ export function TourOverlay({ palette, goTab, onClose }) {
 
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const vw = typeof window !== "undefined" ? window.innerWidth : 400;
-  const cardW = Math.min(340, vw - 24);
+  // The app is scaled up on desktop with CSS zoom on #root, which would skew anything fixed-positioned
+  // inside it. So the overlay is portalled to <body> (plain viewport pixels, matching getBoundingClientRect)
+  // and only the card is zoomed to match the app's text size.
+  const root = typeof document !== "undefined" ? document.getElementById("root") : null;
+  const z = (root && parseFloat(getComputedStyle(root).zoom)) || 1;
+  const cardVisW = Math.min(340 * z, vw - 24); // on-screen width
   const below = rect ? rect.top + rect.height / 2 < vh / 2 : true;
   const cardStyle = rect
-    ? { top: below ? Math.min(rect.top + rect.height + 14, vh - 200) : undefined, bottom: below ? undefined : vh - rect.top + 14, left: Math.max(12, Math.min(rect.left + rect.width / 2 - cardW / 2, vw - cardW - 12)) }
+    ? { top: below ? Math.min(rect.top + rect.height + 14, vh - 200 * z) / z : undefined, bottom: below ? undefined : (vh - rect.top + 14) / z, left: Math.max(12, Math.min(rect.left + rect.width / 2 - cardVisW / 2, vw - cardVisW - 12)) / z }
     : { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
 
-  return (
+  return createPortal(
     <div role="dialog" aria-label="App tour" style={{ position: "fixed", inset: 0, zIndex: 100 }}>
       <div style={{ position: "absolute", inset: 0, background: rect ? "transparent" : "rgba(28,23,18,0.7)" }} onClick={() => {}} />
       {rect && <div style={{ position: "fixed", top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8, borderRadius: 10, boxShadow: "0 0 0 9999px rgba(28,23,18,0.7)", border: `2px solid ${palette.goldSoft}`, pointerEvents: "none", transition: "all .2s" }} />}
-      <div style={{ position: "fixed", width: cardW, background: palette.parchment, border: `2px solid ${palette.gold}`, borderRadius: 10, padding: 14, boxShadow: "0 8px 30px rgba(0,0,0,.5)", ...cardStyle }}>
+      <div style={{ position: "fixed", zoom: z, width: cardVisW / z, background: palette.parchment, border: `2px solid ${palette.gold}`, borderRadius: 10, padding: 14, boxShadow: "0 8px 30px rgba(0,0,0,.5)", ...cardStyle }}>
         <button onClick={finish} aria-label="Close tour" className="absolute" style={{ top: 8, right: 8, color: palette.inkSoft }}><X size={16} /></button>
         <div className="text-[10px] mb-1" style={{ color: palette.inkSoft, fontFamily: "JetBrains Mono, monospace" }}>{i + 1} / {TOUR_STEPS.length}</div>
         <div className="text-base font-bold mb-1" style={{ fontFamily: "Cinzel, serif", color: palette.crimson }}>{step.title}</div>
@@ -195,6 +201,7 @@ export function TourOverlay({ palette, goTab, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

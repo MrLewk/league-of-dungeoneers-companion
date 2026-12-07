@@ -18,6 +18,20 @@ export interface WhatsNewPlan {
 
 export const LAST_VERSION_KEY = "lod-last-version";
 
+/** The last version before the What's new card existed. Devices that already held saved data when it arrived are treated as updating from here. */
+export const BASELINE_VERSION = "1.87.1";
+
+/**
+ * Works out which version this device last used.
+ * A stored version wins. With none, a device that already had saved app data is an existing
+ * install updating for the first time, so it counts as coming from the baseline. A device with
+ * no data at all is a genuinely new visitor, so null (nothing shown).
+ */
+export function inferSeenVersion(stored: string | null | undefined, hadSavedData: boolean): string | null {
+  if (stored && parseVersion(stored)) return stored;
+  return hadSavedData ? BASELINE_VERSION : null;
+}
+
 /** Parses "1.87.1" into [1, 87, 1]; returns null for anything that is not plain dotted numbers. */
 export function parseVersion(v: string | null | undefined): number[] | null {
   if (typeof v !== "string") return null;

@@ -5115,6 +5115,15 @@ function BuyMeACoffeeButton() {
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
   {
+    version: "1.89.1",
+    date: "2026-12-07",
+    sections: {
+      Fixed: [
+        "The What's new card now also appears the first time an app that was already installed updates, instead of being skipped",
+      ],
+    },
+  },
+  {
     version: "1.89.0",
     date: "2026-12-07",
     sections: {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { planWhatsNew, compareVersions, parseVersion, type Release } from "./whatsNew";
+import { planWhatsNew, compareVersions, parseVersion, inferSeenVersion, BASELINE_VERSION, type Release } from "./whatsNew";
 
 const r = (version: string, items: string[] = ["Something you would notice"]): Release => ({ version, date: "2026-12-07", sections: { Added: items } });
 const releases = [r("1.88.0"), r("1.87.1", ["Fixed a thing"]), r("1.87.0"), r("1.86.0")];
@@ -18,6 +18,27 @@ describe("parseVersion / compareVersions", () => {
     expect(compareVersions("1.9.0", "1.10.0")).toBe(-1);
     expect(compareVersions("1.87.1", "1.87.1")).toBe(0);
     expect(compareVersions("2.0.0", "1.99.99")).toBe(1);
+  });
+});
+
+describe("inferSeenVersion", () => {
+  it("uses the stored version when there is one", () => {
+    expect(inferSeenVersion("1.88.0", true)).toBe("1.88.0");
+    expect(inferSeenVersion("1.88.0", false)).toBe("1.88.0");
+  });
+  it("an existing install with no stored version counts as coming from the baseline", () => {
+    expect(inferSeenVersion(null, true)).toBe(BASELINE_VERSION);
+    expect(inferSeenVersion("garbage", true)).toBe(BASELINE_VERSION);
+  });
+  it("a brand-new device has no last version, so nothing is shown", () => {
+    expect(inferSeenVersion(null, false)).toBeNull();
+    expect(planWhatsNew(inferSeenVersion(null, false), "1.89.1", releases).show).toBe(false);
+  });
+  it("an existing install updating for the first time sees everything since the baseline", () => {
+    const rel = [r("1.89.0"), r("1.88.0"), r("1.87.1", ["Fixed a thing"])];
+    const p = planWhatsNew(inferSeenVersion(null, true), "1.89.0", rel);
+    expect(p.show).toBe(true);
+    expect(p.entries.map((e) => e.version)).toEqual(["1.89.0", "1.88.0"]);
   });
 });
 

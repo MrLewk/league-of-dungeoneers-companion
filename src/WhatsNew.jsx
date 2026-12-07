@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { planWhatsNew, LAST_VERSION_KEY } from "./lib/whatsNew";
+import { planWhatsNew, inferSeenVersion, LAST_VERSION_KEY } from "./lib/whatsNew";
+
+// Read when this file loads, before the app has had a chance to create a first campaign,
+// so a brand-new visitor is not mistaken for an existing install.
+const HAD_SAVED_DATA = (() => { try { return !!localStorage.getItem("lod-companion-storage-v1"); } catch (e) { return false; } })();
 
 export const openChangelog = () => window.dispatchEvent(new CustomEvent("lod-open-changelog"));
 
@@ -12,7 +16,7 @@ export function WhatsNewDialog({ palette, version, releases }) {
   useEffect(() => {
     let seen = null;
     try { seen = localStorage.getItem(LAST_VERSION_KEY); } catch (e) { /* storage unavailable */ }
-    const p = planWhatsNew(seen, version, releases);
+    const p = planWhatsNew(inferSeenVersion(seen, HAD_SAVED_DATA), version, releases);
     try { localStorage.setItem(LAST_VERSION_KEY, p.record); } catch (e) { /* storage unavailable */ }
     if (p.show) setPlan(p);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

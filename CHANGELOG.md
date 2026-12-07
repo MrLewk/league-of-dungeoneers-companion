@@ -3,6 +3,11 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.89.1] — 2026-12-07
+
+### Fixed
+- The What's new card now also appears the first time an app that was already installed updates, instead of being skipped
+
 ## [1.89.0] — 2026-12-07
 
 ### Added

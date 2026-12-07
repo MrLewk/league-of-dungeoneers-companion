@@ -14,7 +14,7 @@ The first time you open the app after it has updated, a **What's new** card list
 - Tap **Got it** to close it.
 - Tap **See everything** to open the full changelog.
 
-> The first time you ever open the app, nothing is shown. The card starts appearing with the next update.
+> The first time you ever open the app on a new device, nothing is shown. The card starts appearing with the next update. If the app was already installed with a campaign saved, its first update shows the card too.
 
 ## The version chip
 

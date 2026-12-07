@@ -1,0 +1,270 @@
+{
+  "guides": [
+    {
+      "slug": "getting-started",
+      "title": "Getting started",
+      "summary": "Set up a campaign and your first hero, then play your first turn.",
+      "tab": "",
+      "order": 1,
+      "headings": [
+        "Set up your party",
+        "Start playing",
+        "Phone, tablet or computer",
+        "Install it like an app",
+        "Where next"
+      ],
+      "images": [
+        "party-overview.webp",
+        "install-desktop-sidebar.webp"
+      ]
+    },
+    {
+      "slug": "take-the-tour",
+      "title": "Take the tour",
+      "summary": "A short spotlight walk through every tab, and how to replay it.",
+      "tab": "",
+      "order": 2,
+      "headings": [
+        "The first-run invitation",
+        "Start it any time",
+        "Move through it"
+      ],
+      "images": [
+        "tour-offer.webp",
+        "tour-step.webp"
+      ]
+    },
+    {
+      "slug": "party",
+      "title": "Party tab",
+      "summary": "Threat, Party Morale, food, coins, experience, Optional Rules and the log.",
+      "tab": "party",
+      "order": 3,
+      "headings": [
+        "Threat Level and Party Morale",
+        "Food, coins and experience",
+        "Optional Rules",
+        "Session Log"
+      ],
+      "images": [
+        "party-overview.webp",
+        "party-session-log.webp",
+        "party-optional-rules.webp"
+      ]
+    },
+    {
+      "slug": "turn",
+      "title": "Turn tab",
+      "summary": "Roll each round, spend Action Points, draw initiative, rest and manage light.",
+      "tab": "turn",
+      "order": 4,
+      "headings": [
+        "Each round",
+        "Resting and light",
+        "Other panels"
+      ],
+      "images": [
+        "turn-start-of-turn.webp",
+        "turn-short-rest.webp"
+      ]
+    },
+    {
+      "slug": "heroes",
+      "title": "Heroes tab",
+      "summary": "Create heroes, equip gear, level up and track every automatic bonus.",
+      "tab": "heroes",
+      "order": 5,
+      "headings": [
+        "Create a hero",
+        "Equip things",
+        "Level up",
+        "Automatic bonuses"
+      ],
+      "images": [
+        "heroes-overview.webp"
+      ]
+    },
+    {
+      "slug": "combat",
+      "title": "Combat tab",
+      "summary": "Attacks, damage, spells, prayers, scrolls, thrown potions and stat checks.",
+      "tab": "combat",
+      "order": 6,
+      "headings": [
+        "Tools",
+        "Advanced rules"
+      ],
+      "images": [
+        "combat-overview.webp",
+        "combat-resolve-hit.webp"
+      ]
+    },
+    {
+      "slug": "bestiary",
+      "title": "Bestiary tab",
+      "summary": "Look up monsters and tap their traits for the rules text.",
+      "tab": "bestiary",
+      "order": 7,
+      "headings": [],
+      "images": [
+        "bestiary-overview.webp"
+      ]
+    },
+    {
+      "slug": "actions",
+      "title": "Actions tab",
+      "summary": "Doors, chests, searching, levers, portcullises, bandages and looting.",
+      "tab": "actions",
+      "order": 8,
+      "headings": [
+        "How the tools work",
+        "The tools"
+      ],
+      "images": [
+        "actions-overview.webp",
+        "actions-door-chest.webp"
+      ]
+    },
+    {
+      "slug": "alchemy",
+      "title": "Alchemy tab",
+      "summary": "Gather ingredients, harvest parts, learn recipes and mix potions.",
+      "tab": "alchemy",
+      "order": 9,
+      "headings": [
+        "Making potions",
+        "Potion Guide"
+      ],
+      "images": [
+        "alchemy-overview.webp",
+        "alchemy-potion-guide.webp"
+      ]
+    },
+    {
+      "slug": "dice",
+      "title": "Dice tab",
+      "summary": "Quick dice of every size and a loot roller for treasure.",
+      "tab": "dice",
+      "order": 10,
+      "headings": [],
+      "images": [
+        "dice-overview.webp"
+      ]
+    },
+    {
+      "slug": "reference",
+      "title": "Reference tab",
+      "summary": "Help & FAQ, these guides and the rules tables.",
+      "tab": "reference",
+      "order": 11,
+      "headings": [
+        "Help and guides",
+        "Rules tables"
+      ],
+      "images": [
+        "reference-help.webp",
+        "reference-tables.webp"
+      ]
+    },
+    {
+      "slug": "travel",
+      "title": "Travel tab",
+      "summary": "Movement, rations, daily events, camping and the dungeon status.",
+      "tab": "travel",
+      "order": 12,
+      "headings": [
+        "Between places",
+        "On the road",
+        "Resting"
+      ],
+      "images": [
+        "travel-overview.webp",
+        "travel-camp.webp"
+      ]
+    },
+    {
+      "slug": "settlement",
+      "title": "Settlement tab",
+      "summary": "Buy gear, sell loot, repair kit, rest at the inn and resolve Activities.",
+      "tab": "settlement",
+      "order": 13,
+      "headings": [
+        "Shops",
+        "Between quests"
+      ],
+      "images": [
+        "settlement-overview.webp",
+        "settlement-buy-gear.webp"
+      ]
+    },
+    {
+      "slug": "guilds",
+      "title": "Guilds tab",
+      "summary": "Learn spells and prayers, identify and charge items, and run Crusades.",
+      "tab": "guilds",
+      "order": 14,
+      "headings": [],
+      "images": [
+        "guilds-overview.webp"
+      ]
+    },
+    {
+      "slug": "quest",
+      "title": "Quest tab",
+      "summary": "Roll random quests and side quests, and tick off objectives.",
+      "tab": "quest",
+      "order": 15,
+      "headings": [],
+      "images": [
+        "quest-overview.webp"
+      ]
+    },
+    {
+      "slug": "compendium",
+      "title": "Compendium tab",
+      "summary": "Browse talents, perks, prayers, spells, special rules and legendary items.",
+      "tab": "compendium",
+      "order": 16,
+      "headings": [],
+      "images": [
+        "compendium-overview.webp"
+      ]
+    },
+    {
+      "slug": "lore",
+      "title": "Lore tab",
+      "summary": "The world of Lorainia as recorded in the rulebook.",
+      "tab": "lore",
+      "order": 17,
+      "headings": [],
+      "images": [
+        "lore-overview.webp"
+      ]
+    },
+    {
+      "slug": "expansions",
+      "title": "Expansions tab",
+      "summary": "Switch on The False Prophet or A New Beginning and choose which parts to use.",
+      "tab": "expansions",
+      "order": 18,
+      "headings": [],
+      "images": [
+        "expansions-overview.webp"
+      ]
+    },
+    {
+      "slug": "campaigns",
+      "title": "Campaigns tab",
+      "summary": "Keep several campaigns, and back up, export and restore them.",
+      "tab": "campaigns",
+      "order": 19,
+      "headings": [
+        "Back up your data"
+      ],
+      "images": [
+        "campaigns-overview.webp",
+        "campaigns-backup.webp"
+      ]
+    }
+  ]
+}

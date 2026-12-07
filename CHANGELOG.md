@@ -3,6 +3,12 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.87.0] — 2026-12-07
+
+### Added
+- Guides: a searchable guide for every tab, with screenshots, now in Reference under Guides
+- Take the tour: a short spotlight walkthrough of every tab. New players are offered it the first time they open the app, and you can replay it any time from Reference
+
 ## [1.86.0] — 2026-12-07
 
 ### Added

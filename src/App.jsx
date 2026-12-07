@@ -6,6 +6,8 @@ import {
   Landmark, Bed, ClipboardList, CircleHelp, Timer, Flashlight, FlaskConical, Library, ChevronUp, ShieldAlert, ShoppingCart
 } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { GuideLibrary, TourOverlay } from "./HelpGuides";
+import { TOUR_SEEN_KEY } from "./lib/onboarding";
 
 // ---------- Palette / tokens (inline, no Tailwind arbitrary values) ----------
 const palette = {
@@ -5090,6 +5092,16 @@ function BuyMeACoffeeButton() {
 
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
+  {
+    version: "1.87.0",
+    date: "2026-12-07",
+    sections: {
+      Added: [
+        "Guides: a searchable guide for every tab, with screenshots, now in Reference under Guides",
+        "Take the tour: a short spotlight walkthrough of every tab. New players are offered it the first time they open the app, and you can replay it any time from Reference",
+      ],
+    },
+  },
   {
     version: "1.86.0",
     date: "2026-12-07",
@@ -20756,6 +20768,7 @@ function Reference() {
   return (
     <div className="space-y-4">
       <HelpGuide />
+      <GuideLibrary palette={palette} Panel={Panel} SectionTitle={SectionTitle} icon={BookOpen} />
       <Panel>
         <SectionTitle icon={Users}>Species & Classes</SectionTitle>
         <p className="text-xs mb-2" style={{ fontFamily: "Crimson Pro, serif", color: palette.inkSoft }}>
@@ -21905,6 +21918,16 @@ export default function App() {
   EXP.spec = EXP.on && party.expansions?.fpSpec !== false;
   const [log, setLog] = useState([]);
   const [tab, setTab] = useState("party");
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourOffer, setTourOffer] = useState(false); // first-run invitation, until the tour has been seen or declined
+  const dismissTourOffer = () => { setTourOffer(false); try { localStorage.setItem(TOUR_SEEN_KEY, "1"); } catch (e) { /* storage unavailable */ } };
+  useEffect(() => {
+    const start = () => { setTourOffer(false); setTourOpen(true); };
+    const go = (e) => setTab(e.detail);
+    window.addEventListener("lod-start-tour", start);
+    window.addEventListener("lod-goto-tab", go);
+    return () => { window.removeEventListener("lod-start-tour", start); window.removeEventListener("lod-goto-tab", go); };
+  }, []);
   const navRef = useRef(null);
   const mainContentRef = useRef(null);
   const dragState = useRef({ dragging: false, moved: false, startX: 0, scrollLeft: 0 });
@@ -22138,6 +22161,12 @@ export default function App() {
       }
     })();
   }, []);
+
+  // First run: invite anyone who has not seen the tour yet (flag is set when it is finished, skipped or declined)
+  useEffect(() => {
+    if (!loaded) return;
+    try { if (!localStorage.getItem(TOUR_SEEN_KEY)) setTourOffer(true); } catch (e) { /* storage unavailable: no offer */ }
+  }, [loaded]);
 
   // Save current campaign on change (after initial load)
   useEffect(() => {
@@ -22384,6 +22413,7 @@ export default function App() {
           <button
             onClick={() => { setTab("reference"); setTimeout(() => document.getElementById("lod-help")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }}
             aria-label="Help and FAQ"
+            data-tour="help-button"
             title="Help & FAQ"
             className="flex items-center justify-center rounded-full shrink-0"
             style={{ width: 36, height: 36, color: palette.goldSoft, border: `1px solid ${palette.goldSoft}`, background: "rgba(212,175,110,0.12)" }}
@@ -22407,6 +22437,7 @@ export default function App() {
         {tabs.map(([key, label, Icon]) => (
           <button
             key={key}
+            data-tour={`tab-${key}`}
             onClick={() => setTab(key)}
             className="relative flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold shrink-0"
             style={{
@@ -22441,6 +22472,7 @@ export default function App() {
         {tabs2.map(([key, label, Icon]) => (
           <button
             key={key}
+            data-tour={`tab-${key}`}
             onClick={() => setTab(key)}
             className="relative flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold shrink-0"
             style={{
@@ -22506,6 +22538,7 @@ export default function App() {
         )}
         <button
           onClick={() => { setTab("reference"); setTimeout(() => document.getElementById("lod-help")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }}
+          data-tour="help-button"
           className="flex items-center gap-2 px-3 py-2 rounded text-xs font-semibold"
           style={{ color: palette.goldSoft, border: `1px solid ${palette.goldSoft}`, background: "rgba(212,175,110,0.12)", fontFamily: "Cinzel, serif" }}
         >
@@ -22524,6 +22557,7 @@ export default function App() {
               {group.items.map(([key, label, Icon]) => (
                 <button
                   key={key}
+                  data-tour={`tab-${key}`}
                   onClick={() => setTab(key)}
                   className="relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-sm font-semibold text-left"
                   style={{
@@ -22550,6 +22584,16 @@ export default function App() {
 
       <main ref={mainContentRef} className="max-w-2xl mx-auto px-4 pb-16 pt-2 lg:max-w-none lg:ml-64 lg:px-10 lg:py-8">
       <div className="lg:max-w-2xl lg:mx-auto">
+        {tourOffer && !tourOpen && (
+          <div role="region" aria-label="Take the tour" className="mb-3 mt-2 rounded px-3 py-3" style={{ background: palette.panel, border: `1.5px solid ${palette.gold}` }}>
+            <div className="text-sm font-bold mb-0.5" style={{ fontFamily: "Cinzel, serif", color: palette.crimson }}>New here?</div>
+            <p className="text-xs mb-2.5" style={{ color: palette.ink, fontFamily: "Crimson Pro, serif", lineHeight: 1.5 }}>Take a one-minute tour of what each tab does. You can replay it any time from Reference, then Guides.</p>
+            <div className="flex gap-2">
+              <button onClick={() => window.dispatchEvent(new CustomEvent("lod-start-tour"))} className="text-xs font-bold px-4 py-2 rounded" style={{ background: palette.crimson, color: palette.parchment, fontFamily: "Cinzel, serif" }}>Take the tour</button>
+              <button onClick={dismissTourOffer} className="text-xs font-semibold px-3 py-2 rounded" style={{ border: `1px solid ${palette.line}`, color: palette.inkSoft }}>No thanks</button>
+            </div>
+          </div>
+        )}
         <SectionSubNav containerRef={mainContentRef} tabKey={tab} />
         {tab === "party" && <PartyPanel party={party} setParty={setParty} log={log} addLog={addLog} heroes={heroes} updateHero={updateHero} pushToast={pushToast} />}
         {tab === "turn" && <TurnTab party={party} setParty={setParty} heroes={heroes} updateHero={updateHero} addLog={addLog} pushToast={pushToast} />}
@@ -22590,6 +22634,7 @@ export default function App() {
         {tab === "reference" && <Reference />}
       </div>
       </main>
+      {tourOpen && <TourOverlay palette={palette} goTab={setTab} onClose={() => setTourOpen(false)} />}
       <div className="lg:ml-64">
         <Footer />
       </div>

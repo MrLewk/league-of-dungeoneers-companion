@@ -14,7 +14,7 @@ export const TOUR_SEEN_KEY = "lod-tour-seen";
 
 export const TOUR_STEPS: TourStep[] = [
   { id: "welcome", title: "Welcome, Dungeoneer", body: "This quick tour shows what each tab does. Use Next, or Skip any time. You can replay it from Help & FAQ." },
-  { id: "overview", target: "tab-overview", tab: "overview", title: "Overview", body: "Where the app opens. See Threat, Morale, food, every hero and what needs attention at a glance, then tap through to fix it." },
+  { id: "overview", target: "tab-overview", tab: "overview", title: "Overview", body: "Where the app opens. See Threat, Morale, food, every hero and what needs attention at a glance, then tap through to fix it. Charts of past dungeon trips sit at the bottom." },
   { id: "party", target: "tab-party", tab: "party", title: "Party", body: "Threat, Party Morale, food, coins, Optional Rules, experience awards and the session log all live here." },
   { id: "turn", target: "tab-turn", tab: "turn", title: "Turn", body: "Roll the start of each round, spend Action Points, draw initiative, take rests and manage light sources." },
   { id: "heroes", target: "tab-heroes", tab: "heroes", title: "Heroes", body: "Create and level heroes. Stats, gear, talents and every automatic bonus are worked out for you. A gold dot means Improvement Points to spend." },

@@ -59,4 +59,25 @@ The ambush figure is the Short Rest formula applied to your current Threat. Thre
 
 Quests completed, your estate, transport and the active quest sit under the phase section, with the last few Session Log entries at the bottom. Tap the log to read the rest on the Party tab.
 
+## History
+
+The bottom of the Overview charts how the campaign has gone. A record is saved automatically each time the party presses **Exit Dungeon**, so the charts fill in as you play and need no upkeep.
+
+![Party history charts](/help-img/overview-history-party.webp)
+
+- **Party:** total wealth, peak Threat, Morale and rations, and Rests taken.
+- **Heroes:** XP with a ring where a hero levelled up, damage taken, knock-outs and lowest HP reached.
+- **Last 5 / All** switches how many trips you see. Tap or drag across a chart to read the numbers for one trip.
+- On the Heroes charts tap a name under the chart to hide or show that hero. Each hero has their own colour, line style and marker shape.
+
+![Hero history charts](/help-img/overview-history-heroes.webp)
+
+A trip is named after the quest you ticked off during it, or "Dungeon trip" if there was none. Threat and Morale charts are hidden when you use the matching simplified rule.
+
+Things to know:
+- Nothing is recorded until the first Exit Dungeon, so a campaign you already have starts with an empty chart.
+- Damage, knock-outs and lowest HP are worked out from HP changes while the party is away from a settlement. A manual HP edit counts the same as damage from combat.
+- Only the last 200 trips are kept.
+- To start the charts again, use **Reset history** on the Campaigns tab. It touches nothing else.
+
 > The Overview is hidden in **Alchemy only (lite mode)**.

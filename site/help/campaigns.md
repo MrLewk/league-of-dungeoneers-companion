@@ -10,6 +10,7 @@ order: 20
 
 - **Start New Campaign** resets heroes, Threat, Morale and the log to a fresh start. Your other campaigns stay saved.
 - **Saved Campaigns** lets you switch, rename, export or delete.
+- **Reset history** clears the dungeon trip records behind the charts at the bottom of the Overview for the open campaign. Nothing else changes.
 
 ## Back up your data
 

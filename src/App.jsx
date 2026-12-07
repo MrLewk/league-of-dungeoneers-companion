@@ -5093,6 +5093,15 @@ function BuyMeACoffeeButton() {
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
   {
+    version: "1.87.1",
+    date: "2026-12-07",
+    sections: {
+      Fixed: [
+        "Fixed: the tour spotlight now lines up with the right tab on desktop screens",
+      ],
+    },
+  },
+  {
     version: "1.87.0",
     date: "2026-12-07",
     sections: {

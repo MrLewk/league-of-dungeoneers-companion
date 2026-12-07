@@ -60,6 +60,11 @@ const richCampaign = (phase) => async (page) => {
     ];
     Object.assign(c.party, { dungeonState: phase, settlementName: "Whiteport", threat: 9, maxThreat: 12, wmTriggerAt: 7, morale: 2, startingMorale: 6, moraleMaxPenalty: 1, food: 3, hungry: true, hungerDays: 1, coins: 400, dungeonRestCount: 2, round: 4, lightSources: [{ id: "l1", name: "Lantern", kind: "lantern", carrier: "shot3", oil: 1 }], quests: { completed: { "campaign:First Blood": true, "random:The Lava River": true }, randomActive: null, sideActive: null }, questCycle: 3 });
     c.log = ["Brannoch takes 3 damage.", "Threat +1: door opened.", "Isolde pools 40c into the Party Pot.", "Short Rest taken. No ambush."];
+    // Six past dungeon trips so the History charts have something to draw (fixed dates keep the images stable).
+    const recs = [];
+    for (let i = 0; i < 6; i++) recs.push({ id: "shotrec" + i, t: Date.UTC(2026, 10, 2 + i * 5), n: ["", "The Sunken Crypt", "", "Orknag's Lair", "", "The Drowned Vault"][i], pot: 80 * i, pouches: 260 + 140 * i, bank: 0, threat: 4 + ((i * 3) % 6), morale: 3 + (i % 3), food: 6 - (i % 4), rests: i % 3,
+      heroes: [{ id: "shot1", name: "Brannoch", xp: 900 * (i + 1), level: 1 + Math.floor(i / 2), dmg: 6 + i * 2, ko: i % 2, low: 70 - i * 6 }, { id: "shot2", name: "Isolde", xp: 800 * (i + 1) + 400, level: 1 + Math.floor((i + 1) / 3), dmg: 3 + i, ko: 0, low: 90 - i * 4 }, ...(i >= 2 ? [{ id: "shot3", name: "Kess", xp: 500 * (i - 1), level: 1 + (i > 4 ? 1 : 0), dmg: 4, ko: i === 4 ? 1 : 0, low: 100 - i * 8 }] : [])] });
+    c.party.history = { v: 1, records: recs, cur: { threat: 0, dmg: {}, ko: {}, low: {}, quest: "" } };
     d["lod-campaign-" + id] = JSON.stringify(c);
     localStorage.setItem(KEY, JSON.stringify(d));
   }, phase);
@@ -86,6 +91,8 @@ export const SHOTS = [
   { name: "overview-landing", pre: richCampaign("dungeon"), steps: tab("overview") },
   { name: "overview-attention", steps: seq(tab("overview"), scrollTo("Needs attention")) },
   { name: "overview-heroes", steps: seq(tab("overview"), scrollTo("Heroes")) },
+  { name: "overview-history-party", steps: seq(tab("overview"), scrollTo("History")) },
+  { name: "overview-history-heroes", steps: seq(tab("overview"), click('section[aria-label="History"] [role="tab"]:nth-child(2)'), scrollTo("History")) },
   { name: "overview-settlement", pre: richCampaign("settlement"), steps: seq(tab("overview"), scrollTo("Ready to leave")), post: restoreCampaign },
   { name: "party-overview", steps: tab("party") },
   { name: "party-optional-rules", steps: seq(tab("party"), scrollTo("Optional Rules")) },

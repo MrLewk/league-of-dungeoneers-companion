@@ -10,6 +10,8 @@ import { GuideLibrary, TourOverlay } from "./HelpGuides";
 import { TOUR_SEEN_KEY } from "./lib/onboarding";
 import { WhatsNewDialog, openChangelog } from "./WhatsNew";
 import { OverviewTab } from "./Overview";
+import { HistorySection } from "./History";
+import { defaultHistory, normalizeHistory, trackChange, buildRecord, appendRecord, noteQuestComplete } from "./lib/history";
 import { computeOverview } from "./lib/overview";
 import pkg from "../package.json";
 
@@ -1177,6 +1179,7 @@ const defaultParty = () => ({
   coins: 0, // Party Pot — shared coins, built up via "Pool to Party" from a hero's personal pouch; starts empty since new heroes now start with their own 150c
   coinsMigrated: true, // marks that this party has already gone through the one-time party-pot -> per-hero coins split (new parties don't need it)
   settlementName: "",
+  history: defaultHistory(), // per-dungeon-trip records for the Overview History charts (src/lib/history.ts)
   grove: { place: "", estate: false }, // Druid's Sacred Grove (The False Prophet)
   dungeonState: "settlement", // "settlement" | "travel" | "dungeon" — drives the Travel tab status badge and the auto-clear of tempEffects on dungeon exit
   dungeonRestCount: 0, // completed (uninterrupted) Short Rests taken since entering the current dungeon — drives the Ambush risk escalation; resets to 0 on Exit Dungeon, never per level
@@ -1261,6 +1264,7 @@ function normalizeParty(p) {
   merged.lightSources = (merged.lightSources || []).map((l) => (l.kind ? l : { id: l.id, name: l.name, kind: lightKind(l.name), carrier: "", oil: 2 }));
   merged.quests = { ...defaultParty().quests, ...(p?.quests || {}) };
   merged.quests.completed = { ...(p?.quests?.completed || {}) };
+  merged.history = normalizeHistory(p?.history);
   return merged;
 }
 
@@ -5114,6 +5118,17 @@ function BuyMeACoffeeButton() {
 
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
+  {
+    version: "1.90.0",
+    date: "2026-12-07",
+    sections: {
+      Added: [
+        "Overview: History charts at the bottom. A record is saved each time the party exits a dungeon, then charts show total wealth, peak Threat, Morale and rations, and rests for the party",
+        "History for heroes: XP with a ring where each level-up happened, damage taken, knock-outs and lowest HP, one line per hero. Tap or drag a chart to read a single trip, and switch between the last 5 trips and all of them",
+        "Reset history on the Campaigns tab clears the charts for the open campaign without touching anything else",
+      ],
+    },
+  },
   {
     version: "1.89.1",
     date: "2026-12-07",
@@ -19420,7 +19435,10 @@ function NewBeginningPanel({ party, setParty, addLog }) {
   const toggle = (id, label) => {
     const key = `nb:${id}`;
     const isDone = !!quests.completed?.[key];
-    setParty((p) => ({ ...p, quests: { ...(p.quests || { completed: {} }), completed: { ...(p.quests?.completed || {}), [key]: !isDone } } }));
+    setParty((p) => {
+      const np = { ...p, quests: { ...(p.quests || { completed: {} }), completed: { ...(p.quests?.completed || {}), [key]: !isDone } } };
+      return isDone ? np : noteQuestComplete(np, label);
+    });
     if (!isDone) addLog && addLog(`Quest complete: ${label}.`);
   };
   const inputStyle = { background: "#fff", border: `1px solid ${palette.line}`, fontFamily: "Crimson Pro, serif", color: palette.ink };
@@ -19559,7 +19577,8 @@ function QuestRollerPanel({ party, setParty, addLog }) {
   const toggleCompleted = (key, label) => {
     const isDone = !!quests.completed[key];
     const nextCompleted = { ...quests.completed, [key]: !isDone };
-    setParty({ ...party, quests: { ...quests, completed: nextCompleted } });
+    const nextParty = { ...party, quests: { ...quests, completed: nextCompleted } };
+    setParty(isDone ? nextParty : noteQuestComplete(nextParty, label));
     if (!isDone) addLog && addLog(`Quest complete: ${label}.`);
   };
 
@@ -21081,6 +21100,8 @@ function TravelTab({ party, setParty, heroes, addLog, updateHero }) {
       }
       if (next !== h) updateHero(h.id, next);
     });
+    // Save this trip's record before the exit resets Morale and the rest counter.
+    setParty((prev) => ({ ...prev, history: appendRecord(normalizeHistory(prev.history), buildRecord(normalizeHistory(prev.history), { t: Date.now(), heroes, party: prev })) }));
     setDungeonState("travel");
     // Party Morale resets to Starting Morale when the party leaves the dungeon (rulebook 2.571 p76).
     setParty((prev) => ({ ...prev, dungeonRestCount: 0, wmTriggerFired: false, encounter: { empty: 0, eventBonus: 0, mod: 0 }, darkness: { cond: null, litTile: false, pmApplied: 0 }, ...((Number(prev.startingMorale) || 0) > 0 ? { morale: Math.min(20, prev.startingMorale) } : {}) }));
@@ -21680,7 +21701,7 @@ function TravelTab({ party, setParty, heroes, addLog, updateHero }) {
 }
 
 // ---------- Campaigns ----------
-function CampaignsTab({ campaigns, activeId, onNew, onLoad, onRename, onDelete, onExport, onImport, disabled }) {
+function CampaignsTab({ campaigns, activeId, onNew, onLoad, onRename, onDelete, onExport, onImport, onResetHistory, disabled }) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState(null);
@@ -21689,6 +21710,7 @@ function CampaignsTab({ campaigns, activeId, onNew, onLoad, onRename, onDelete, 
   const [deletingId, setDeletingId] = useState(null);
   const [exportingId, setExportingId] = useState(null);
   const [importing, setImporting] = useState(false);
+  const [confirmResetHistory, setConfirmResetHistory] = useState(false);
   const fileInputRef = useRef(null);
 
   const sorted = [...campaigns].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -21856,6 +21878,18 @@ function CampaignsTab({ campaigns, activeId, onNew, onLoad, onRename, onDelete, 
             </Panel>
           );
         })}
+      </div>
+      <div className="mt-4 rounded px-3 py-3" style={{ background: palette.panel, border: `1px solid ${palette.line}` }}>
+        <div className="text-xs font-bold mb-0.5" style={{ fontFamily: "Cinzel, serif", color: palette.crimson }}>History charts</div>
+        <p className="text-xs mb-2" style={{ color: palette.inkSoft, fontFamily: "Crimson Pro, serif", lineHeight: 1.5 }}>Clears the dungeon trip records behind the charts on the Overview for the open campaign. Nothing else changes.</p>
+        {confirmResetHistory ? (
+          <div className="flex gap-2">
+            <button onClick={() => { onResetHistory && onResetHistory(); setConfirmResetHistory(false); }} className="text-xs font-bold px-3 py-2 rounded" style={{ background: palette.crimsonDark, color: palette.parchment }}>Yes, clear history</button>
+            <button onClick={() => setConfirmResetHistory(false)} className="text-xs font-semibold px-3 py-2 rounded" style={{ border: `1px solid ${palette.line}`, color: palette.inkSoft }}>Cancel</button>
+          </div>
+        ) : (
+          <button onClick={() => setConfirmResetHistory(true)} className="text-xs font-semibold px-3 py-2 rounded" style={{ border: `1px solid ${palette.crimson}`, color: palette.crimson }}>Reset history</button>
+        )}
       </div>
     </div>
   );
@@ -22063,6 +22097,21 @@ export default function App() {
   // and drop Threat by 5 (never below the floor); a quest's "WM at Threat X" fires once per quest.
   const prevThreatRef = useRef(null);
   useEffect(() => { prevThreatRef.current = null; }, [campaignId]);
+  // History charts: while the party is away from a settlement, add up HP lost, knock-outs, lowest HP and peak Threat for the current trip.
+  const histPrevRef = useRef(null);
+  useEffect(() => {
+    if (!loaded || !campaignId) { histPrevRef.current = null; return; }
+    const snap = { id: campaignId, threat: Number(party.threat) || 0, heroes: heroes.map((h) => ({ id: h.id, cur: Number(h.hp?.cur) || 0, max: Number(h.hp?.max) || 0 })) };
+    const prev = histPrevRef.current && histPrevRef.current.id === campaignId ? histPrevRef.current : null;
+    histPrevRef.current = snap;
+    if (!prev) return;
+    const tracking = party.dungeonState !== "settlement";
+    setParty((p) => {
+      const h = normalizeHistory(p.history);
+      const nh = trackChange(h, prev, snap, tracking);
+      return nh === h ? p : { ...p, history: nh };
+    });
+  }, [heroes, party.threat, party.dungeonState, loaded, campaignId]);
   // The False Prophet Knight's Squire: keep the no-squire penalties (-1 Energy, -1 max DUR) in step with whether a squire is hired.
   useEffect(() => {
     const ds = party.dungeonState || "settlement";
@@ -22662,7 +22711,12 @@ export default function App() {
           </div>
         )}
         <SectionSubNav containerRef={mainContentRef} tabKey={tab} />
-        {tab === "overview" && <OverviewTab palette={palette} data={overview} goToTab={goToTab} />}
+        {tab === "overview" && (
+          <>
+            <OverviewTab palette={palette} data={overview} goToTab={goToTab} />
+            <div className="mt-5"><HistorySection palette={palette} history={party.history} simplified={party.simplified} /></div>
+          </>
+        )}
         {tab === "party" && <PartyPanel party={party} setParty={setParty} log={log} addLog={addLog} heroes={heroes} updateHero={updateHero} pushToast={pushToast} />}
         {tab === "turn" && <TurnTab party={party} setParty={setParty} heroes={heroes} updateHero={updateHero} addLog={addLog} pushToast={pushToast} />}
         {tab === "travel" && (
@@ -22696,6 +22750,7 @@ export default function App() {
             onDelete={deleteCampaign}
             onExport={exportCampaign}
             onImport={importCampaign}
+            onResetHistory={() => setParty((p) => ({ ...p, history: defaultHistory() }))}
             disabled={switching}
           />
         )}

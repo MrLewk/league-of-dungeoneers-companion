@@ -3,6 +3,13 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.90.0] — 2026-12-07
+
+### Added
+- Overview: History charts at the bottom. A record is saved each time the party exits a dungeon, then charts show total wealth, peak Threat, Morale and rations, and rests for the party
+- History for heroes: XP with a ring where each level-up happened, damage taken, knock-outs and lowest HP, one line per hero. Tap or drag a chart to read a single trip, and switch between the last 5 trips and all of them
+- Reset history on the Campaigns tab clears the charts for the open campaign without touching anything else
+
 ## [1.89.1] — 2026-12-07
 
 ### Fixed

@@ -265,6 +265,21 @@
         "campaigns-overview.webp",
         "campaigns-backup.webp"
       ]
+    },
+    {
+      "slug": "whats-new",
+      "title": "What's new",
+      "summary": "The card that appears after an update, and the version chip that opens the full changelog.",
+      "tab": "",
+      "order": 20,
+      "headings": [
+        "After an update",
+        "The version chip"
+      ],
+      "images": [
+        "whatsnew-popup.webp",
+        "whatsnew-chip.webp"
+      ]
     }
   ]
 }

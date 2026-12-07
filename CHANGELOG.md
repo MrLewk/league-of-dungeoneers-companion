@@ -3,6 +3,15 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.88.0] — 2026-12-07
+
+### Added
+- What's new: after an update, a short card lists what changed since you last used the app, shown once. Tap See everything for the full changelog
+- A version chip under the app title (for example v1.88.0) opens the full changelog at any time
+
+### Changed
+- Updating the app no longer jumps straight to the changelog; the What's new card replaces it
+
 ## [1.87.1] — 2026-12-07
 
 ### Fixed

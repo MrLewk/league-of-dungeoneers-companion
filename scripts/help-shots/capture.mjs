@@ -42,10 +42,51 @@ const tab = (key) => async (page) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(250);
 };
+// A fuller campaign for the Overview screens: several heroes and a party mid-dungeon (or in a settlement).
+// The original campaign is kept in sessionStorage and put back after the last Overview shot.
+const richCampaign = (phase) => async (page) => {
+  await page.evaluate((phase) => {
+    const KEY = "lod-companion-storage-v1";
+    const d = JSON.parse(localStorage.getItem(KEY));
+    const id = d["lod-active-campaign"];
+    if (!sessionStorage.getItem("lod-shot-backup")) sessionStorage.setItem("lod-shot-backup", d["lod-campaign-" + id]);
+    const c = JSON.parse(sessionStorage.getItem("lod-shot-backup"));
+    const base = c.heroes[0];
+    const mk = (i, o) => ({ ...JSON.parse(JSON.stringify(base)), id: "shot" + i, improvementPoints: 0, koCount: 0, ...o });
+    c.heroes = [
+      mk(1, { name: "Brannoch", species: "Dwarf", profession: "Fighter", level: 4, xp: 5200, hp: { cur: 7, max: 22 }, energy: { cur: 3, max: 4 }, sanity: { cur: 6, max: 8 }, improvementPoints: 1, weapon: { name: "Battle Axe", dmg: "1d8", enc: 2, dur: { cur: 2, max: 6 } }, coins: 300 }),
+      mk(2, { name: "Isolde", species: "Human", profession: "Priestess", level: 4, xp: 6100, hp: { cur: 16, max: 18 }, mana: { cur: 4, max: 9 }, coins: 250 }),
+      mk(3, { name: "Kess", species: "Frogling", profession: "Ranger", level: 3, xp: 3000, hp: { cur: 0, max: 15 }, koCount: 1, coins: 80 }),
+    ];
+    Object.assign(c.party, { dungeonState: phase, settlementName: "Whiteport", threat: 9, maxThreat: 12, wmTriggerAt: 7, morale: 2, startingMorale: 6, moraleMaxPenalty: 1, food: 3, hungry: true, hungerDays: 1, coins: 400, dungeonRestCount: 2, round: 4, lightSources: [{ id: "l1", name: "Lantern", kind: "lantern", carrier: "shot3", oil: 1 }], quests: { completed: { "campaign:First Blood": true, "random:The Lava River": true }, randomActive: null, sideActive: null }, questCycle: 3 });
+    c.log = ["Brannoch takes 3 damage.", "Threat +1: door opened.", "Isolde pools 40c into the Party Pot.", "Short Rest taken. No ambush."];
+    d["lod-campaign-" + id] = JSON.stringify(c);
+    localStorage.setItem(KEY, JSON.stringify(d));
+  }, phase);
+  await page.reload();
+  await page.waitForTimeout(2500);
+};
+const restoreCampaign = async (page) => {
+  await page.evaluate(() => {
+    const KEY = "lod-companion-storage-v1";
+    const d = JSON.parse(localStorage.getItem(KEY));
+    const id = d["lod-active-campaign"];
+    const backup = sessionStorage.getItem("lod-shot-backup");
+    if (backup) d["lod-campaign-" + id] = backup;
+    sessionStorage.removeItem("lod-shot-backup");
+    localStorage.setItem(KEY, JSON.stringify(d));
+  });
+  await page.reload();
+  await page.waitForTimeout(2500);
+};
 const seq = (...fns) => async (page) => { for (const f of fns) await f(page); };
 
 export const SHOTS = [
-  { name: "tour-step", steps: seq(tab("reference"), clickText("Take the tour"), clickText("Next"), clickText("Next")) },
+  { name: "tour-step", steps: seq(tab("reference"), clickText("Take the tour"), clickText("Next"), clickText("Next"), clickText("Next")) },
+  { name: "overview-landing", pre: richCampaign("dungeon"), steps: tab("overview") },
+  { name: "overview-attention", steps: seq(tab("overview"), scrollTo("Needs attention")) },
+  { name: "overview-heroes", steps: seq(tab("overview"), scrollTo("Heroes")) },
+  { name: "overview-settlement", pre: richCampaign("settlement"), steps: seq(tab("overview"), scrollTo("Ready to leave")), post: restoreCampaign },
   { name: "party-overview", steps: tab("party") },
   { name: "party-optional-rules", steps: seq(tab("party"), scrollTo("Optional Rules")) },
   { name: "party-session-log", steps: seq(tab("party"), scrollTo("Session Log")) },

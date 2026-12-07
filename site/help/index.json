@@ -35,11 +35,32 @@
       ]
     },
     {
+      "slug": "overview",
+      "title": "Overview tab",
+      "summary": "The page the app opens on. See where your party stands at a glance and jump straight to what needs doing.",
+      "tab": "overview",
+      "order": 3,
+      "headings": [
+        "Party vitals",
+        "Needs attention",
+        "Badges on the tabs",
+        "Heroes",
+        "What you are doing now",
+        "Campaign and log"
+      ],
+      "images": [
+        "overview-landing.webp",
+        "overview-attention.webp",
+        "overview-heroes.webp",
+        "overview-settlement.webp"
+      ]
+    },
+    {
       "slug": "party",
       "title": "Party tab",
       "summary": "Threat, Party Morale, food, coins, experience, Optional Rules and the log.",
       "tab": "party",
-      "order": 3,
+      "order": 4,
       "headings": [
         "Threat Level and Party Morale",
         "Food, coins and experience",
@@ -57,7 +78,7 @@
       "title": "Turn tab",
       "summary": "Roll each round, spend Action Points, draw initiative, rest and manage light.",
       "tab": "turn",
-      "order": 4,
+      "order": 5,
       "headings": [
         "Each round",
         "Resting and light",
@@ -73,7 +94,7 @@
       "title": "Heroes tab",
       "summary": "Create heroes, equip gear, level up and track every automatic bonus.",
       "tab": "heroes",
-      "order": 5,
+      "order": 6,
       "headings": [
         "Create a hero",
         "Equip things",
@@ -89,7 +110,7 @@
       "title": "Combat tab",
       "summary": "Attacks, damage, spells, prayers, scrolls, thrown potions and stat checks.",
       "tab": "combat",
-      "order": 6,
+      "order": 7,
       "headings": [
         "Tools",
         "Advanced rules"
@@ -104,7 +125,7 @@
       "title": "Bestiary tab",
       "summary": "Look up monsters and tap their traits for the rules text.",
       "tab": "bestiary",
-      "order": 7,
+      "order": 8,
       "headings": [],
       "images": [
         "bestiary-overview.webp"
@@ -115,7 +136,7 @@
       "title": "Actions tab",
       "summary": "Doors, chests, searching, levers, portcullises, bandages and looting.",
       "tab": "actions",
-      "order": 8,
+      "order": 9,
       "headings": [
         "How the tools work",
         "The tools"
@@ -130,7 +151,7 @@
       "title": "Alchemy tab",
       "summary": "Gather ingredients, harvest parts, learn recipes and mix potions.",
       "tab": "alchemy",
-      "order": 9,
+      "order": 10,
       "headings": [
         "Making potions",
         "Potion Guide"
@@ -145,7 +166,7 @@
       "title": "Dice tab",
       "summary": "Quick dice of every size and a loot roller for treasure.",
       "tab": "dice",
-      "order": 10,
+      "order": 11,
       "headings": [],
       "images": [
         "dice-overview.webp"
@@ -156,7 +177,7 @@
       "title": "Reference tab",
       "summary": "Help & FAQ, these guides and the rules tables.",
       "tab": "reference",
-      "order": 11,
+      "order": 12,
       "headings": [
         "Help and guides",
         "Rules tables"
@@ -171,7 +192,7 @@
       "title": "Travel tab",
       "summary": "Movement, rations, daily events, camping and the dungeon status.",
       "tab": "travel",
-      "order": 12,
+      "order": 13,
       "headings": [
         "Between places",
         "On the road",
@@ -187,7 +208,7 @@
       "title": "Settlement tab",
       "summary": "Buy gear, sell loot, repair kit, rest at the inn and resolve Activities.",
       "tab": "settlement",
-      "order": 13,
+      "order": 14,
       "headings": [
         "Shops",
         "Between quests"
@@ -202,7 +223,7 @@
       "title": "Guilds tab",
       "summary": "Learn spells and prayers, identify and charge items, and run Crusades.",
       "tab": "guilds",
-      "order": 14,
+      "order": 15,
       "headings": [],
       "images": [
         "guilds-overview.webp"
@@ -213,7 +234,7 @@
       "title": "Quest tab",
       "summary": "Roll random quests and side quests, and tick off objectives.",
       "tab": "quest",
-      "order": 15,
+      "order": 16,
       "headings": [],
       "images": [
         "quest-overview.webp"
@@ -224,7 +245,7 @@
       "title": "Compendium tab",
       "summary": "Browse talents, perks, prayers, spells, special rules and legendary items.",
       "tab": "compendium",
-      "order": 16,
+      "order": 17,
       "headings": [],
       "images": [
         "compendium-overview.webp"
@@ -235,7 +256,7 @@
       "title": "Lore tab",
       "summary": "The world of Lorainia as recorded in the rulebook.",
       "tab": "lore",
-      "order": 17,
+      "order": 18,
       "headings": [],
       "images": [
         "lore-overview.webp"
@@ -246,7 +267,7 @@
       "title": "Expansions tab",
       "summary": "Switch on The False Prophet or A New Beginning and choose which parts to use.",
       "tab": "expansions",
-      "order": 18,
+      "order": 19,
       "headings": [],
       "images": [
         "expansions-overview.webp"
@@ -257,7 +278,7 @@
       "title": "Campaigns tab",
       "summary": "Keep several campaigns, and back up, export and restore them.",
       "tab": "campaigns",
-      "order": 19,
+      "order": 20,
       "headings": [
         "Back up your data"
       ],
@@ -271,7 +292,7 @@
       "title": "What's new",
       "summary": "The card that appears after an update, and the version chip that opens the full changelog.",
       "tab": "",
-      "order": 20,
+      "order": 21,
       "headings": [
         "After an update",
         "The version chip"

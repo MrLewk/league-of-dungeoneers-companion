@@ -2,7 +2,7 @@
 title: Expansions tab
 summary: Switch on The False Prophet or A New Beginning and choose which parts to use.
 tab: expansions
-order: 18
+order: 19
 ---
 # Expansions tab
 

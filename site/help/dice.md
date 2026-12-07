@@ -2,7 +2,7 @@
 title: Dice tab
 summary: Quick dice of every size and a loot roller for treasure.
 tab: dice
-order: 10
+order: 11
 ---
 # Dice tab
 

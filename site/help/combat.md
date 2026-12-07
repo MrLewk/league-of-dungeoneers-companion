@@ -2,7 +2,7 @@
 title: Combat tab
 summary: Attacks, damage, spells, prayers, scrolls, thrown potions and stat checks.
 tab: combat
-order: 6
+order: 7
 ---
 # Combat tab
 

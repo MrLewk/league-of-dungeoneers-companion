@@ -2,7 +2,7 @@
 title: Bestiary tab
 summary: Look up monsters and tap their traits for the rules text.
 tab: bestiary
-order: 7
+order: 8
 ---
 # Bestiary tab
 

@@ -2,7 +2,7 @@
 title: Party tab
 summary: Threat, Party Morale, food, coins, experience, Optional Rules and the log.
 tab: party
-order: 3
+order: 4
 ---
 # Party tab
 

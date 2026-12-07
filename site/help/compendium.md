@@ -2,7 +2,7 @@
 title: Compendium tab
 summary: Browse talents, perks, prayers, spells, special rules and legendary items.
 tab: compendium
-order: 16
+order: 17
 ---
 # Compendium tab
 

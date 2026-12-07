@@ -2,7 +2,7 @@
 title: Heroes tab
 summary: Create heroes, equip gear, level up and track every automatic bonus.
 tab: heroes
-order: 5
+order: 6
 ---
 # Heroes tab
 

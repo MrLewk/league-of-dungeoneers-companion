@@ -2,7 +2,7 @@
 title: Settlement tab
 summary: Buy gear, sell loot, repair kit, rest at the inn and resolve Activities.
 tab: settlement
-order: 13
+order: 14
 ---
 # Settlement tab
 

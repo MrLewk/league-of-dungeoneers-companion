@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
   Plus, Minus, Trash2, Flame, Heart, Zap, Brain, Sparkles, Dice5, Leaf,
   Swords, Shield, BookOpen, Users, Skull,
   RotateCcw, Coins, Wheat, ScrollText, Pencil, Check, X, FolderOpen, Loader2, Map, Download, Upload,
-  Landmark, Bed, ClipboardList, CircleHelp, Timer, Flashlight, FlaskConical, Library, ChevronUp, ShieldAlert, ShoppingCart
+  Landmark, Bed, ClipboardList, CircleHelp, Timer, Flashlight, FlaskConical, Library, ChevronUp, ShieldAlert, ShoppingCart, LayoutDashboard
 } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { GuideLibrary, TourOverlay } from "./HelpGuides";
 import { TOUR_SEEN_KEY } from "./lib/onboarding";
 import { WhatsNewDialog, openChangelog } from "./WhatsNew";
+import { OverviewTab } from "./Overview";
+import { computeOverview } from "./lib/overview";
 import pkg from "../package.json";
 
 const APP_VERSION = pkg.version;
@@ -130,6 +132,19 @@ const defaultHero = () => ({
   notes: "",
   coins: 150, // personal pouch — per the rulebook, each hero starts with their own 150c (Setup, p.?), separate from the shared Party Pot
 });
+
+// Small count badge on a nav button: how many things on that tab need attention.
+function NavBadge({ n, palette, className }) {
+  if (!n) return null;
+  return (
+    <span
+      className={`absolute flex items-center justify-center rounded-full font-bold ${className || "-top-1 -right-1"}`}
+      style={{ minWidth: 16, height: 16, padding: "0 4px", fontSize: 9, background: palette.ember, color: "#fff", border: `1.5px solid ${palette.parchment}`, fontFamily: "JetBrains Mono, monospace" }}
+      title={`${n} thing${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} attention. See the Overview.`}
+      aria-label={`${n} need attention`}
+    >{n}</span>
+  );
+}
 
 // Starting stats per species — base + dice roll, from the official character-creation
 // tool (base game + Frogling/Pale expansions). Basic stats and HP are rolled the same
@@ -563,6 +578,9 @@ function encumbranceOver(hero) {
     hero.backpack.reduce((s, i) => s + (Number(i.enc) || 0), 0);
   return totalEnc > (Number(hero.stats.STR) || 0) + backpackEncBonus(hero);
 }
+
+// What the Overview tab needs from this file. A single constant so its memo stays stable.
+const OVERVIEW_HELPERS = { levelsReady, xpLevelling: XP_LEVELLING, encumbranceOver };
 
 // Quick Slots — base 3, per the Actions/Equipment chapters. Combat Harness and Extended
 // Battle Belt each set a higher fixed total (not a stacking +N) if owned anywhere in the
@@ -5096,6 +5114,21 @@ function BuyMeACoffeeButton() {
 
 // ---------- Changelog ----------
 const CHANGELOG_DATA = [
+  {
+    version: "1.89.0",
+    date: "2026-12-07",
+    sections: {
+      Added: [
+        "Overview: a new first tab, and the page the app now opens on. It shows Threat, Morale, food and total wealth, a ranked \"Needs attention\" list, a swipeable card for every hero, and a section that follows where the party is (dungeon, travelling or in a settlement). Everything on it links to the tab where you can act on it",
+        "Needs attention: flags heroes bleeding out or on low HP, worn gear, disease, hunger, Threat reaching the quest's limits, lights going out, level-ups and unspent Improvement Points",
+        "In a settlement the Overview gives a \"Ready to leave\" checklist: healing, cures, repairs, level-ups and food",
+        "Small numbered badges on the Party, Heroes, Travel and Settlement tabs count what needs attention there",
+      ],
+      Changed: [
+        "Switching to another campaign now opens its Overview",
+      ],
+    },
+  },
   {
     version: "1.88.0",
     date: "2026-12-07",
@@ -21927,7 +21960,7 @@ export default function App() {
   EXP.druid = EXP.on && party.expansions?.fpDruid !== false;
   EXP.spec = EXP.on && party.expansions?.fpSpec !== false;
   const [log, setLog] = useState([]);
-  const [tab, setTab] = useState("party");
+  const [tab, setTab] = useState("overview");
   const [tourOpen, setTourOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [tourOffer, setTourOffer] = useState(false); // first-run invitation, until the tour has been seen or declined
@@ -22250,7 +22283,7 @@ export default function App() {
       setHeroes(migrated.heroes.map(normalizeHero));
       setParty(normalizeParty(migrated.party));
       setLog(data.log || []);
-      setTab("party");
+      setTab("overview");
     } catch (e) {
       // leave current state as-is on failure
     } finally {
@@ -22323,7 +22356,10 @@ export default function App() {
     }
   };
 
+  const overview = useMemo(() => computeOverview(heroes, party, log, OVERVIEW_HELPERS), [heroes, party, log]);
+  const tabBadge = (key) => overview.badges[key] || 0;
   const tabsAll = [
+    ["overview", "Overview", LayoutDashboard],
     ["party", "Party", Flame],
     ["turn", "Turn", Timer],
     ["heroes", "Heroes", Users],
@@ -22465,7 +22501,8 @@ export default function App() {
             }}
           >
             <Icon size={14} /> {label}
-            {key === "heroes" && heroes.some((h) => h.improvementPoints > 0) && (
+            <NavBadge n={tabBadge(key)} palette={palette} />
+            {key === "heroes" && !tabBadge(key) && heroes.some((h) => h.improvementPoints > 0) && (
               <span
                 className="absolute -top-1 -right-1 rounded-full"
                 style={{ width: 10, height: 10, background: palette.gold, border: `1.5px solid ${palette.parchment}` }}
@@ -22500,6 +22537,7 @@ export default function App() {
             }}
           >
             <Icon size={14} /> {label}
+            <NavBadge n={tabBadge(key)} palette={palette} />
           </button>
         ))}
       </nav>
@@ -22587,7 +22625,8 @@ export default function App() {
                   }}
                 >
                   <Icon size={15} className="shrink-0" /> {label}
-                  {key === "heroes" && heroes.some((h) => h.improvementPoints > 0) && (
+                  <NavBadge n={tabBadge(key)} palette={{ ...palette, parchment: palette.charcoal }} className="top-1.5 right-2" />
+                  {key === "heroes" && !tabBadge(key) && heroes.some((h) => h.improvementPoints > 0) && (
                     <span
                       className="absolute top-1.5 right-2 rounded-full"
                       style={{ width: 8, height: 8, background: palette.gold, border: `1.5px solid ${palette.charcoal}` }}
@@ -22614,6 +22653,7 @@ export default function App() {
           </div>
         )}
         <SectionSubNav containerRef={mainContentRef} tabKey={tab} />
+        {tab === "overview" && <OverviewTab palette={palette} data={overview} goToTab={goToTab} />}
         {tab === "party" && <PartyPanel party={party} setParty={setParty} log={log} addLog={addLog} heroes={heroes} updateHero={updateHero} pushToast={pushToast} />}
         {tab === "turn" && <TurnTab party={party} setParty={setParty} heroes={heroes} updateHero={updateHero} addLog={addLog} pushToast={pushToast} />}
         {tab === "travel" && (

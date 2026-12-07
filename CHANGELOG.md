@@ -3,6 +3,17 @@
 All notable changes to this project are documented here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [1.89.0] — 2026-12-07
+
+### Added
+- Overview: a new first tab, and the page the app now opens on. It shows Threat, Morale, food and total wealth, a ranked "Needs attention" list, a swipeable card for every hero, and a section that follows where the party is (dungeon, travelling or in a settlement). Everything on it links to the tab where you can act on it
+- Needs attention: flags heroes bleeding out or on low HP, worn gear, disease, hunger, Threat reaching the quest's limits, lights going out, level-ups and unspent Improvement Points
+- In a settlement the Overview gives a "Ready to leave" checklist: healing, cures, repairs, level-ups and food
+- Small numbered badges on the Party, Heroes, Travel and Settlement tabs count what needs attention there
+
+### Changed
+- Switching to another campaign now opens its Overview
+
 ## [1.88.0] — 2026-12-07
 
 ### Added

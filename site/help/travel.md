@@ -2,7 +2,7 @@
 title: Travel tab
 summary: Movement, rations, daily events, camping and the dungeon status.
 tab: travel
-order: 12
+order: 13
 ---
 # Travel tab
 

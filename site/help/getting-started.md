@@ -35,5 +35,6 @@ Use the Install banner on Android or desktop, or **Share, then Add to Home Scree
 
 ## Where next
 
+- The **Overview** tab is where the app opens. It shows your party at a glance and what needs attention.
 - **Take the tour** for a one-minute walk through every tab.
 - Each tab has its own guide in this section.

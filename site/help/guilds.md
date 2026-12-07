@@ -2,7 +2,7 @@
 title: Guilds tab
 summary: Learn spells and prayers, identify and charge items, and run Crusades.
 tab: guilds
-order: 14
+order: 15
 ---
 # Guilds tab
 

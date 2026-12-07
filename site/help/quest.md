@@ -2,7 +2,7 @@
 title: Quest tab
 summary: Roll random quests and side quests, and tick off objectives.
 tab: quest
-order: 15
+order: 16
 ---
 # Quest tab
 

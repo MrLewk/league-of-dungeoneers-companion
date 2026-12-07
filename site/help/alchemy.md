@@ -2,7 +2,7 @@
 title: Alchemy tab
 summary: Gather ingredients, harvest parts, learn recipes and mix potions.
 tab: alchemy
-order: 9
+order: 10
 ---
 # Alchemy tab
 

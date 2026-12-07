@@ -5,7 +5,7 @@ order: 2
 ---
 # Take the tour
 
-The tour highlights each tab in turn and says what it is for. It takes about a minute.
+The tour highlights each tab in turn and says what it is for, starting with the Overview, the page the app opens on. It takes about a minute.
 
 ## The first-run invitation
 

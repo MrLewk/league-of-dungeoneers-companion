@@ -2,7 +2,7 @@
 title: Actions tab
 summary: Doors, chests, searching, levers, portcullises, bandages and looting.
 tab: actions
-order: 8
+order: 9
 ---
 # Actions tab
 

@@ -2,7 +2,7 @@
 title: Lore tab
 summary: The world of Lorainia as recorded in the rulebook.
 tab: lore
-order: 17
+order: 18
 ---
 # Lore tab
 

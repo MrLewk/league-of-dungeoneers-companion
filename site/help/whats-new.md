@@ -1,7 +1,7 @@
 ---
 title: What's new
 summary: The card that appears after an update, and the version chip that opens the full changelog.
-order: 20
+order: 21
 ---
 # What's new
 

@@ -2,7 +2,7 @@
 title: Turn tab
 summary: Roll each round, spend Action Points, draw initiative, rest and manage light.
 tab: turn
-order: 4
+order: 5
 ---
 # Turn tab
 
